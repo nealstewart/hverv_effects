@@ -39,6 +39,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 5 Knobs + Trailing Footswitch ----
 gain_knob = hslider("Gain[1][tooltip:Dual-gang JFET cascade drive (15 = clean chime boost, 42 = jangly edge-of-breakup, 100 = gritty fuzz-drive).]", 42, 0, 100, 1)*0.01:si.smoo;

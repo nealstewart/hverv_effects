@@ -37,6 +37,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 8 Knobs (2 Pages of 4 on Zoom MS-70CDR+) + Trailing Footswitch ----
 mode_sel = hslider("Mode[1][values:AC30|JC120|TREB|SAG][tooltip:Preamp voicing (AC30 = Vox Top Boost, JC120 = Roland Bright clean, TREB = Rangemaster jangle boost, SAG = starved-rail JFET chime).]", 0, 0, 3, 1);

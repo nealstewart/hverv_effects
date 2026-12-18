@@ -108,10 +108,10 @@ rc_pre(x) = x+(x-pd_ema(0.27, x));
 rc_de(x) = x-0.5*(x-pd_ema(0.27, x));
 // -6 dB complementary RC shelf @ ~2.2 kHz
 
-bbd_pre(x) = x:rc_hpf80:rc_pre:pd_svf_lp(bbd_fc, 0.78):bbd_sat;
+bbd_pre(x) = x:rc_hpf80:rc_pre:fi.svf.lp(bbd_fc, 0.78):bbd_sat;
 
 // Post-BBD: -6 dB @ 2.2 kHz RC de-emphasis -> 12 dB/oct Sallen-Key reconstruction LPF -> DC blocker
-bbd_post(x) = x:rc_de:pd_svf_lp(bbd_fc, 0.78):(_<:_-pd_ema(0.002, _));
+bbd_post(x) = x:rc_de:fi.svf.lp(bbd_fc, 0.78):(_<:_-pd_ema(0.002, _));
 
 // Pre-de-emphasis MN3009 hiss (passes through -6 dB de-emphasis & Sallen-Key LPF for velvety air)
 hiss_raw = no.noise:(_<:_-pd_ema(0.07, _));

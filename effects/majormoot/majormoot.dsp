@@ -4,11 +4,11 @@
 //
 // Hardware-Referenced Electro-Harmonix Major Moot Pi Architecture (Kit Rae / ElectroSmash):
 //   - 3 Classic Voicings (`Mode`):
-//       * RAMS  : 1973 V2 Ram's Head — 55 Hz input HPF, singing ~720 Hz interstage LPF,
+//       * RAMS  : 1973 V2 Ram's Head â€” 55 Hz input HPF, singing ~720 Hz interstage LPF,
 //                 410 Hz LPF / 1.8 kHz HPF tone stack (Dinosaur Jr / Slowdive / Gilmour).
-//       * RUSS  : 1990s Tall Font Green Russian — deeper 35 Hz input HPF, warm ~620 Hz
+//       * RUSS  : 1990s Tall Font Green Russian â€” deeper 35 Hz input HPF, warm ~620 Hz
 //                 interstage LPF, 350 Hz LPF / 1.35 kHz HPF tone stack (MBV / Whirr / Nothing).
-//       * OPAMP : 1978 V4 Op-Amp — tighter 65 Hz input HPF, stiffer IC clipping with wider
+//       * OPAMP : 1978 V4 Op-Amp â€” tighter 65 Hz input HPF, stiffer IC clipping with wider
 //                 ~1.35 kHz interstage bandwidth, 460 Hz / 1.6 kHz tone stack (Siamese Dream).
 //   - Signal Path (True Stereo, 4x Oversampled 176.4 kHz Dual Clipping Core):
 //       1. Input buffer & mode-specific coupling HPF (35..65 Hz)
@@ -37,6 +37,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 6 Knobs + Trailing Footswitch ----
 mode_sel = hslider("Mode[1][values:RAMS|RUSS|OPAMP][tooltip:Major Moot voicing (RAMS = 1973 Ram's Head, RUSS = Green Russian, OPAMP = 1978 Op-Amp).]", 0, 0, 2, 1);

@@ -36,6 +36,7 @@ declare zd2_sdram_limit "705600";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 8 Knobs + Trailing Footswitch Toggle (2 Pages of 4 + Trailing ON/OFF) ----
 mode_sel = hslider("Mode[1][values:REV|BACK|SWELL|DUAL][tooltip:Reverse engine (REV = SPX90 Reverse Gate, BACK = true reversed cloud, SWELL = Boss SG-1 + Hall, DUAL = Reverse-into-Hall).]", 0, 0, 3, 1);

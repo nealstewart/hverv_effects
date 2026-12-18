@@ -28,6 +28,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 7 Knobs + Trailing Footswitch Toggle (2 Pages of 4 on MS-70CDR+) ----
 mode_sel = hslider("Mode[1][values:ROOM|STDO|HALL|SPCE|PIPE][tooltip:Sony PS1 SPU BIOS reverb algorithm (Room, Studio, Hall, Space Echo, Pipe).]", 3, 0, 4, 1);

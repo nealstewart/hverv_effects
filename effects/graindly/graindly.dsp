@@ -46,6 +46,7 @@ declare zd2_intentional_aliasing "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 9 Knobs (+ Trailing Footswitch Toggle) ----
 time_click = hslider("Time[1][time_sync:0..1200][tooltip:Base delay offset: 0..1200 ms (clicks 0..1200), then 1/16..1/4. synced to pedal BPM.]", 420, 0, 1207, 1);

@@ -34,6 +34,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 8 Knobs + Trailing Footswitch Toggle ----
 fir_sel = hslider("FIR[1][values:RAW|WARM|METAL|CAVE][tooltip:SNES S-DSP 8-tap signed 1.7 FIR preset (RAW, WARM, METAL, CAVE).]", 1, 0, 3, 1);

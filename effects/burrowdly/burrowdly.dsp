@@ -1,6 +1,6 @@
 // effects/burrowdly/burrowdly.dsp
 //
-// Burrow Delay ("BURROW DL") — True-Stereo Dual Digital Delay inspired by the Strymon DIG
+// Burrow Delay ("BURROW DL") â€” True-Stereo Dual Digital Delay inspired by the Strymon DIG
 // implemented in FAUST for Zoom MS Plus pedals (44.1 kHz).
 //
 // DSP Architecture (Stereo-In -> Stereo-Out, 4 x 32,768-float SDRAM Ring Buffers = 524 KB):
@@ -41,6 +41,7 @@ declare zd2_sdram_limit "705600";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 9 Knobs + Trailing Footswitch Toggle ----
 // Page 1: Core Delay & Rhythm

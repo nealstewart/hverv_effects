@@ -36,6 +36,7 @@ declare zd2_sdram_limit "705600";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 9 Knobs (3 Pages on Zoom MS-70CDR+) ----
 mode_sel = hslider("Mode[1][values:CLOUD|SHIM|DARK|ANGEL][tooltip:Cloud engine (CLOUD = BigSky Cloud 8x8 FDN, SHIM = +12st shimmer, DARK = Slo -12st sub-octave, ANGEL = +5th/+1oct Dark Star choir).]", 0, 0, 3, 1);
@@ -147,7 +148,7 @@ fdn_step(inL, inR, w0, w1, w2, w3, w4, w5, w6, w7) = nw0, nw1, nw2, nw3, nw4, nw
         t7 = pd_fdelay1_n(16384, 14897.0*sr_sc-1.0-lfo3, w7);
 
         // Regenerative pitch-shifter fed from tank sum (2-pole 6.4 kHz Butterworth anti-aliasing LPF)
-        sh_src = pd_svf_lp(6400.0, 0.7071, 0.125*(t0+t1+t2+t3+t4+t5+t6+t7));
+        sh_src = fi.svf.lp(6400.0, 0.7071, 0.125*(t0+t1+t2+t3+t4+t5+t6+t7));
         sA0 = pd_fdelay3_n(4096, dA0, sh_src);
         sA1 = pd_fdelay3_n(4096, dA1, sh_src);
         vA = sA1+wA0*(sA0-sA1);

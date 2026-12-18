@@ -34,6 +34,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 7 Knobs + Trailing Footswitch Toggle (2 Pages of 4 on Zoom MS-70CDR+) ----
 decay_k = hslider("Decay[1][tooltip:Plate reverb decay time (0..100; 72 = classic Slowdive Souvlaki wash).]", 72, 0, 100, 1)*0.01:si.smoo;
@@ -115,7 +116,7 @@ sh_dB = sh_pB*shim_w+48.0*sr_sc;
 octave_halo(x) = pd_ema(shim_a, tB+sh_wA*(tA-tB))
     with {
         // 4-pole 6.0 kHz Butterworth anti-aliasing LPF before 2x upward pitch shift
-        x_aa = x:pd_svf_lp(6000.0, 0.5412):pd_svf_lp(6000.0, 1.3066);
+        x_aa = x:fi.svf.lp(6000.0, 0.5412):fi.svf.lp(6000.0, 1.3066);
         tA = pd_fdelay3_n(4096, sh_dA, x_aa);
         tB = pd_fdelay3_n(4096, sh_dB, x_aa);
     };

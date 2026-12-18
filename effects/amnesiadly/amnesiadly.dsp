@@ -38,6 +38,7 @@ declare zd2_sdram_limit "705600";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 9 Knobs + Trailing Footswitch Toggle (Zoom MS-70CDR+) ----
 mode_sel = hslider("Mode[1][values:DMM CH|DMM VB|ECHO 4|SWELL][tooltip:Delay engine (DMM CH = Memory Man Chorus, DMM VB = Memory Man Vibrato, ECHO 4 = Echorec 4-head, SWELL = Echorec 4-head Swell).]", 0, 0, 3, 1);

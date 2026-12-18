@@ -107,8 +107,8 @@ clk_a3 = aa.clip(0.62, 0.95, 0.95-(d3-120.0)*0.00075);
 // ---- 4. 1970s TDA1022 Sallen-Key Conditioning ----
 rc_hpf80(x) = x-pd_ema(0.0113, x);
 bbd_sat(x) = (pd_soft_clip_adaa(x*bbd_drv+asym_bias)-asym_dc)*bbd_inv;
-bbd_pre(x) = x:rc_hpf80:pd_svf_lp(bbd_fc, 0.76):bbd_sat;
-bbd_post(x) = x:pd_svf_lp(bbd_fc, 0.76):(_<:_-pd_ema(0.002, _));
+bbd_pre(x) = x:rc_hpf80:fi.svf.lp(bbd_fc, 0.76):bbd_sat;
+bbd_post(x) = x:fi.svf.lp(bbd_fc, 0.76):(_<:_-pd_ema(0.002, _));
 
 // ---- 5. Stereo-In -> 3-Voice Analog-Modeled Solina String Ensemble ----
 process(xL, xR) = (dryL*dry_gain+wetL*wet_gain)*level_knob, (dryR*dry_gain+wetR*wet_gain)*level_knob

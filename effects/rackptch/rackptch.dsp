@@ -3,7 +3,7 @@
 // Boss SE-50 Alg.12 Inspired 3-Voice Dual-Tap Pitch Shifter with 32 kHz / 12-Bit
 // Rack DAC, Stereo Spread/Detune, and Feedback implemented in FAUST.
 //
-// DSP Architecture (Stereo In/Out — Pair After FaustVFE Vocal Front-End):
+// DSP Architecture (Stereo In/Out â€” Pair After FaustVFE Vocal Front-End):
 //   1. Feedback Injection + ~135 Hz Feedback Anti-Mud HPF (`fi.highpass(1, 135)`),
 //      plus zero-state [0.25, 0.50, 0.25] binomial Nyquist damper stored in
 //      shared 4096-sample external SDRAM ring buffers (`de.fdelay1(4096, d, sig)`).
@@ -19,7 +19,7 @@
 //        cubic soft clipping and 12-bit signed PCM quantization -> reconstruction
 //        filter (`si.smooth(0.42)`), tapped for the soft-limited pitch feedback loop.
 //      - NOTE: The resulting 32 kHz ZOH aliasing & 12.1 kHz beat imaging are
-//        intentional — this effect targets metallic 1990s EBM vocal shimmer/grit.
+//        intentional â€” this effect targets metallic 1990s EBM vocal shimmer/grit.
 //
 declare name "Rack Pitch";
 declare zd2_filename "HVRCKPTC";
@@ -34,6 +34,7 @@ declare zd2_intentional_aliasing "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 10 Knobs ----
 v1_st = hslider("V1 St[1][values:-24|-23|-22|-21|-20|-19|-18|-17|-16|-15|-14|-13|-12|-11|-10|-9|-8|-7|-6|-5|-4|-3|-2|-1|0|+1|+2|+3|+4|+5|+6|+7|+8|+9|+10|+11|+12|+13|+14|+15|+16|+17|+18|+19|+20|+21|+22|+23|+24][tooltip:Voice 1 pitch shift in semitones (-24 to +24; default -2).]", 22, 0, 48, 1);

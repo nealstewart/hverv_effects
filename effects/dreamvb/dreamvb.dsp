@@ -6,11 +6,11 @@
 // Hardware-Referenced Alesis MidiVerb II Specifications:
 //   - 16-bit linear PCM Keith Barr ASIC, 15 kHz audio bandwidth
 //   - Four Iconic MidiVerb II Preset Banks:
-//       - HALL  : Banks 1..2 (Presets 01..29) — dense, slightly metallic Keith Barr hall/plate
-//       - BLOOM : Bank 4 (Presets #45 Bloom 1 [8s] & #49 Bloom 2 [7s]) — rising multi-tap
+//       - HALL  : Banks 1..2 (Presets 01..29) â€” dense, slightly metallic Keith Barr hall/plate
+//       - BLOOM : Bank 4 (Presets #45 Bloom 1 [8s] & #49 Bloom 2 [7s]) â€” rising multi-tap
 //                 reverse-envelope swell blooming into a long, highly diffuse wash
-//       - GATE  : Bank 3 (Presets 30..39) — snappy, metallic 80s gated reverb for 808s & stabs
-//       - CHOR  : Bank 6 (Presets 60..69) — Light/Medium/Deep/Fast 16-bit metallic stereo
+//       - GATE  : Bank 3 (Presets 30..39) â€” snappy, metallic 80s gated reverb for 808s & stabs
+//       - CHOR  : Bank 6 (Presets 60..69) â€” Light/Medium/Deep/Fast 16-bit metallic stereo
 //                 chorus feeding a short ambient tail (`Mod` sweeps Light -> Deep -> Fast)
 //
 // DSP Architecture (Stereo-In -> Wide Stereo-Out, Compact External SDRAM Buffers):
@@ -34,6 +34,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 7 Knobs + Trailing Footswitch Toggle (2 Pages of 4 on Zoom MS-70CDR+) ----
 mode_sel = hslider("Mode[1][values:HALL|BLOOM|GATE|CHOR][tooltip:MidiVerb II bank (HALL = #01-29, BLOOM = #45/#49 swell, GATE = #30-39 gated, CHOR = #60-69 chorus).]", 0, 0, 3, 1);

@@ -1,0 +1,56 @@
+// effects/hverv.lib
+//
+// Shared Hverv Vintage-Hardware DSP Recipes (standard Faust, C674x & VST3 safe).
+// Import after `pedal.lib`:
+//   import("stdfaust.lib");
+//   import("pedal.lib");
+//   import("hverv.lib");
+
+// 4x-oversampled (176.4 kHz -> 44.1 kHz) 4-pole 14.5 kHz Butterworth TPT decimation filter.
+// Takes 4 sub-samples `(c0, c1, c2, c3)` per base sample and returns the alias-suppressed
+// 44.1 kHz output (0 divisions, 0 transcendentals, 4 state floats per channel).
+pd_decim4_butter(c0, c1, c2, c3) =
+    (c0, c1, c2, c3)
+    : stage4(0.7862082, 0.2076653, 0.0548517)
+    : stage4(0.6419204, 0.1695538, 0.0447851)
+    : !, !, !, _
+    with {
+        b_sub(a1, a2, a3, s1, s2, x) = (2.0 * v1 - s1), (2.0 * v2 - s2), v2
+            with {
+                v3 = x - s2;
+                v1 = a1 * s1 + a2 * v3;
+                v2 = s2 + a2 * s1 + a3 * v3;
+            };
+        rot6 = route(6, 6, 1,1, 2,2, 4,3, 5,4, 6,5, 3,6);
+        stage4(a1, a2, a3, x0, x1, x2, x3) =
+            (((_, _, x0, x1, x2, x3) : seq(i, 4, (b_sub(a1, a2, a3), _, _, _) : rot6)) ~ (_, _))
+            : !, !, _, _, _, _;
+    };
+
+// BBD-style stereo transient softener (NE570 compander transient clamp + 1st-order
+// all-pass phase smear) for delay wet sends.
+pd_bbd_attack_st(amt, xL, xR) = yL, yR
+    with {
+        peak     = max(abs(xL), abs(xR));
+        env_fast = pd_ema(0.045, peak);       // ~0.5 ms transient detector
+        env_slow = pd_ema(0.00055, env_fast); // ~41 ms body/sustain baseline
+        crest    = max(0.0, env_fast - env_slow);
+        att_gain = 1.0 - amt * min(0.88, crest * 8.0);
+        apL      = pd_allpass1(0.58, xL);
+        apR      = pd_allpass1(0.52, xR);
+        smear    = amt * 0.35;
+        yL       = (xL + smear * (apL - xL)) * att_gain;
+        yR       = (xR + smear * (apR - xR)) * att_gain;
+    };
+
+// 12-bit signed PCM rack DAC quantizer (-2048..+2048 steps, Boss SE-50 style)
+pd_quant12(s) = int(s * 2048.0) * 0.00048828125;
+
+// 16-bit signed fixed-point accumulator saturator (Sony PS1 SPU style)
+pd_sat16(x) = int(pd_soft_clip(x) * 16384.0) * 0.00006103515625;
+
+// 20% smoothstep Tukey grain crossfade window on normalized phase `p` in [0, 1)
+pd_tukey20(p) = u * u * (3.0 - 2.0 * u)
+    with {
+        u = aa.clip(0.0, 1.0, (0.35 - abs(p - 0.35)) * 5.0);
+    };

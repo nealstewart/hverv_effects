@@ -4,7 +4,7 @@
 //
 // Hardware Architecture Modeled:
 //   1. Ricoh RF5C164 8-bit sign-magnitude PCM encoding (1 sign bit + 7 magnitude
-//      bits, 0..127 — authentic dual-zero crossover distinct from 2's complement).
+//      bits, 0..127 â€” authentic dual-zero crossover distinct from 2's complement).
 //   2. Variable RF5C164 PCM clock (4.0 kHz .. 32.55 kHz) with random Sample &
 //      Hold (`ba.latch` + `no.noise`) clock jitter (derived from `Rate`) modulating both
 //      the PCM phase increment and subtle delay-tap clock drift, followed by a
@@ -29,6 +29,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 9 Knobs (ClkJit folded into Rate) + Trailing Footswitch Toggle ----
 // Note: smoothing (`si.smoo`) is applied AFTER block-rate parameter math (`exp`,
@@ -63,7 +64,7 @@ clk_step_base = aa.clip(0.068, 0.73814, clk_hz/ma.SR);
 jit_depth = clkjit_knob*(0.28+0.42*clkjit_knob);
 tap_jit_amt = clkjit_knob*clkjit_knob*18.0;
 
-// 1-pole analog reconstruction LPF cutoff (1.2 kHz .. 11.5 kHz) — exp() at block rate
+// 1-pole analog reconstruction LPF cutoff (1.2 kHz .. 11.5 kHz) â€” exp() at block rate
 lpf_hz = 1200.0+tone_knob*tone_knob*10300.0;
 lpf_a = min(0.96, max(0.12, 1.0-exp(-6.2831853*lpf_hz/ma.SR))):si.smoo;
 

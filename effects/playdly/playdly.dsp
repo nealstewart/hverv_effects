@@ -34,6 +34,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 
 // ---- 9 Knobs + Trailing Footswitch Toggle ----
 mode_sel = hslider("Mode[1][values:ECHO|PING|TAPE|TAPE M|DARK|DARK M|MONO][tooltip:Echo topology (ECHO = PS1 stereo, PING = ping-pong, TAPE = multi-head stereo, TAPE M = mono-folded multi-head, DARK = deep BBD stereo, DARK M = mono-folded BBD, MONO = centered single-tap mono).]", 0, 0, 6, 1);

@@ -3,7 +3,7 @@
 // Sega Saturn Yamaha YMF292 (SCSP) Programmable 128-Step DSP Reverb
 //
 // Hardware Architecture Modeled:
-//   1. Full 44.1 kHz Yamaha SCSP DSP rate (crisp, airy mid-90s rack ambience —
+//   1. Full 44.1 kHz Yamaha SCSP DSP rate (crisp, airy mid-90s rack ambience â€”
 //      distinct from the PS1 SPU's 22.05 kHz half-rate reverb).
 //   2. SCSP `PACK`/`UNPACK` 16-bit floating-point delay-RAM compression
 //      (exponent + mantissa quantization whose step size tracks signal level,
@@ -29,6 +29,7 @@ declare zd2_footswitch "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
+import("hverv.lib");
 import("helpers.lib");
 
 // ---- 7 Knobs + Trailing Footswitch Toggle ----

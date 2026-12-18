@@ -5,7 +5,7 @@
 //
 // Hardware-Referenced Yamaha SPX90 Program #15 Specifications:
 //   - Native 31.25 kHz / 16-bit linear PCM DSP with steep 12 kHz anti-aliasing &
-//     DAC reconstruction low-pass filter (`pd_svf_lp`, flat 20 Hz..12 kHz passband)
+//     DAC reconstruction low-pass filter (`fi.svf.lp`, flat 20 Hz..12 kHz passband)
 //   - Factory Preset #15 defaults: Mod Freq = 0.5 Hz, Mod Depth = 50% (+-2.0 ms; +-4.0 ms @ 100%)
 //   - Hardware 70/30 cross-feed stereo output matrix in SYMPH mode for cohesive 80s spread
 //   - Modes:
@@ -80,7 +80,7 @@ d3 = aa.clip(24.0, pd_ms2samp(45.0), base_smps*1.36+mod_smps*lfo3);
 // 2-pole 160 Hz wet HPF (-19 dB @ 55 Hz) keeps sub/808 kick fundamentals solid against dry.
 rc_hpf1(x) = x-pd_ema(0.0225, x);
 rc_hpf160(x) = rc_hpf1(rc_hpf1(x));
-spx_cond(x) = pd_svf_lp(spx_fc, 0.72, rc_hpf160(x));
+spx_cond(x) = fi.svf.lp(spx_fc, 0.72, rc_hpf160(x));
 
 // ---- 5. Stereo 3-Voice SPX90 Symphonic Core + 70/30 Output Matrix ----
 symph_step(inL, inR, fbL, fbR) = outL, outR
