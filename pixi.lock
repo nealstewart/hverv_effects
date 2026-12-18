@@ -75,7 +75,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/libgcc-devel_linux-64-15.3.0-h2b852eb_108.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/libstdcxx-devel_linux-64-15.3.0-hb2c5482_108.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.0#f30b5c997f6dbd57912204d07a8f326b184339a7
+      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.1#74d3ae6a3a6eb16169f9c0b5f716b120791d7df7
       - pypi: https://files.pythonhosted.org/packages/46/2a/f9697576603dae937727827505a6126a066affb227034e77e6f9068910da/pyelftools-0.33-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/6b/b0/e595ce2a2527e169c3bcd6c33d2473c1918e0b7f6826a043ca1245dd4e5b/crcmod-1.7.tar.gz
       - pypi: https://files.pythonhosted.org/packages/8c/6a/e33514c6388759743f592dd99b898dfd3d531d56efe4ddf64b9be1905f04/tree_sitter-0.27.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
@@ -123,7 +123,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zig_impl_osx-64-0.17.1-adb13be_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zig_osx-64-0.17.1-1511aec_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zstd-1.6.0-h7710f1d_0.conda
-      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.0#f30b5c997f6dbd57912204d07a8f326b184339a7
+      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.1#74d3ae6a3a6eb16169f9c0b5f716b120791d7df7
       - pypi: https://files.pythonhosted.org/packages/28/c1/26ed17730ec2c17bedc1b673349e5e0a466c578e3eb0327c3b73cf52bf97/tree_sitter_c-0.24.2-cp310-abi3-macosx_10_9_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/46/2a/f9697576603dae937727827505a6126a066affb227034e77e6f9068910da/pyelftools-0.33-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/51/27/887b0378e0a907489a07bdeb808fa5ed349675245c6ee14d9f6d00304f96/python_rtmidi-1.5.8-cp312-cp312-macosx_10_9_x86_64.whl
@@ -171,7 +171,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zig_impl_osx-arm64-0.17.1-9896712_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zig_osx-arm64-0.17.1-09b5af5_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
-      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.0#f30b5c997f6dbd57912204d07a8f326b184339a7
+      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.1#74d3ae6a3a6eb16169f9c0b5f716b120791d7df7
       - pypi: https://files.pythonhosted.org/packages/39/4b/f2ed53d83aa44ac19599ac0a54897f867fafb95f406980d1e24083f8cbe3/pillow-13.0.0-cp312-cp312-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/46/2a/f9697576603dae937727827505a6126a066affb227034e77e6f9068910da/pyelftools-0.33-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/4d/ec/57cecde253daab896ce53778520cd41eb062641862ebdb0ee6f97511b1d9/python_rtmidi-1.5.8-cp312-cp312-macosx_11_0_arm64.whl
@@ -223,7 +223,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/zig_impl_win-64-0.17.1-3b81aa9_1.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/zig_win-64-0.17.1-23418dc_1.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/zstd-1.6.0-h49982e4_0.conda
-      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.0#f30b5c997f6dbd57912204d07a8f326b184339a7
+      - pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.1#74d3ae6a3a6eb16169f9c0b5f716b120791d7df7
       - pypi: https://files.pythonhosted.org/packages/40/df/082c4dbcc866da9e748409cfdf653876b2dcd8627fdb7dc3b6789b664713/tree_sitter-0.27.0-cp312-cp312-win_amd64.whl
       - pypi: https://files.pythonhosted.org/packages/46/2a/f9697576603dae937727827505a6126a066affb227034e77e6f9068910da/pyelftools-0.33-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/6b/b0/e595ce2a2527e169c3bcd6c33d2473c1918e0b7f6826a043ca1245dd4e5b/crcmod-1.7.tar.gz
@@ -2617,9 +2617,9 @@ packages:
     - zstd >=1.6.0,<1.7.0a0
   size: 368181
   timestamp: 1795494307922
-- pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.0#f30b5c997f6dbd57912204d07a8f326b184339a7
+- pypi: git+https://github.com/nealstewart/faust2zd2.git?rev=v0.1.1#74d3ae6a3a6eb16169f9c0b5f716b120791d7df7
   name: faust2zd2
-  version: 0.1.0
+  version: 0.1.1
   requires_dist:
   - construct
   - crcmod
