@@ -1,10 +1,10 @@
 [project]
 name = "hverv-effects"
-version = "1.2.0"
+version = "1.4.0"
 description = "Canonical 60-effect Hverv Faust DSP collection for Zoom MS Plus (.ZD2), WebAssembly Studio, and native VST3 (HvervEffects.vst3)."
 requires-python = ">=3.12"
 dependencies = [
-    "faust2zd2 @ git+https://github.com/nealstewart/faust2zd2.git@v0.2.0",
+    "faust2zd2 @ git+https://github.com/nealstewart/faust2zd2.git@v0.2.1",
 ]
 
 [tool.pixi.workspace]
