@@ -40,15 +40,12 @@ jobs:
           pixi-version: latest
           cache: true
 
-      - name: Install Faust
+      - name: Install latest Faust (Homebrew on Linux)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y faust
-
-      - name: Setup Zig
-        uses: mlugg/setup-zig@v2
-        with:
-          version: 0.14.0
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew install faust
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+          faust --version
 
       - name: Build kernels, WebAssembly effects, icons, and Studio site
         run: pixi run build-pages
