@@ -103,10 +103,12 @@ wet_g = min(1.0, 2.0*mix_knob):si.smoo;
 hpf_hz = 80.0+hpf_raw*hpf_raw*570.0;
 hpf_a = (1.0-exp(-6.2831853*hpf_hz/ma.SR)):si.smoo;
 
-// Wraparound threshold: at higher SatWrap, lower wrap rail slightly so normal
-// pedal signals (~0.25-0.6 peak) can kiss classic S-DSP 16-bit integer wraparound
-wrap_thr = max(0.32, 0.98-wrap_knob*0.62);
+// Wraparound threshold & saturation drive calibrated for -18 dBFS Zoom pedal bus (~0.18 peak):
+// at SatWrap=0 clean; at SatWrap=30 kisses wrap on loud echoes; at SatWrap=100 actively wraps -18 dBFS
+wrap_thr = max(0.10, 0.42-wrap_knob*0.32);
 wrap_inv = 1.0/(2.0*wrap_thr);
+sat_drv = 1.0+wrap_knob*4.5;
+sat_inv = 1.0/sat_drv;
 
 // ---- 3. 32 kHz S-DSP ZOH Clock & 16-Bit Saturation / Wraparound ----
 snes_32k_step(x_in, ph, hold) = next_ph, next_hold, next_hold
@@ -123,7 +125,7 @@ snes_32k_sh(x) = (snes_32k_step(x)~(_, _)):!, !, _;
 // Classic S-DSP signed 16-bit wraparound vs. smooth 16-bit saturation (branchless, exact 0 -> 0)
 snes_sat_wrap(x) = sat_x*(1.0-wrap_knob)+wrap_x*wrap_knob
     with {
-        sat_x = pd_sat16(x);
+        sat_x = pd_sat16(x*sat_drv)*sat_inv;
         // Signed two's-complement-style modular wrap into [-wrap_thr, +wrap_thr)
         wrap_x = aa.clip(-1.0, 1.0, x-(2.0*wrap_thr)*floor((x+wrap_thr)*wrap_inv));
     };

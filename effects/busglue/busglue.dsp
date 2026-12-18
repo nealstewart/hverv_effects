@@ -43,7 +43,7 @@ import("stdfaust.lib");
 import("pedal.lib");
 
 // ---- Page 1: Core VCA Dynamics ----
-thresh_db = hslider("Thresh[1][unit:dB][tooltip:Compression threshold (-24 to 0 dBFS, default -10 dB).]", -10.0, -24.0, 0.0, 0.5):si.smoo;
+thresh_db = hslider("Thresh[1][unit:dB][tooltip:Compression threshold (-36 to 0 dBFS, default -18 dB for Zoom pedal bus).]", -18.0, -36.0, 0.0, 0.5):si.smoo;
 ratio_raw = hslider("Ratio[2][tooltip:Mix-bus compression ratio (1.2:1 to 6.0:1, default 2.0:1).]", 2.0, 1.2, 6.0, 0.2);
 attack_ms = hslider("Attack[3][unit:ms][tooltip:Punch-preserving VCA attack time (5 to 40 ms, default 20 ms).]", 20.0, 5.0, 40.0, 1.0);
 rel_sel = hslider("Release[4][values:AUTO|40ms|60ms|80ms|100ms|140ms|200ms|300ms|400ms][tooltip:Release mode: AUTO dual-stage program-dependent, or 40..400 ms manual.]", 0, 0, 8, 1);

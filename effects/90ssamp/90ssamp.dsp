@@ -56,9 +56,9 @@ dnl_amt = sel4(mode_sel, 0.0020, 0.0042, 0.0018, 0.0012);
 // SR-relative voice clock phase step
 clk_step = aa.clip(0.05, 1.0, (rate_khz*1000.0*clk_mul)/SR);
 
-// Input preamp drive & unity-calibrated compensation (true 0 dB unity across Drive sweep)
-pre_gain = 1.0+drv_knob*(2.4+5.6*drv_knob);
-pre_comp = 1.0/(1.0+drv_knob*(2.20+2.10*drv_knob));
+// Input preamp drive & unity-calibrated compensation (calibrated for -18 dBFS Zoom pedal bus)
+pre_gain = 1.0+drv_knob*(4.5+9.5*drv_knob);
+pre_comp = 1.0/(1.0+drv_knob*(3.8+3.8*drv_knob));
 
 // Bit-depth quantizer levels: 0->4096 (clean), 50->180 (crunchy 12-bit at 0.25 RMS), 100->20 (6-bit)
 q_levels = max(18.0, 4096.0*pow(0.0044, bits_knob));

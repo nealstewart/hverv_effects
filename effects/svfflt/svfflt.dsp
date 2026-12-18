@@ -48,11 +48,11 @@ g_2x = tan(ma.PI*fc_clamped/(2.0*ma.SR)):si.smoo;
 res_n = res_knob*0.01;
 res_curve = (1.0-(1.0-res_n)*(1.0-res_n)):si.smoo;
 
-// Physical linear input drive (1x..12x) + gentle post-filter output trim
+// Physical linear input drive (1x..18x, calibrated for -18 dBFS bus) + gentle post-filter output trim
 drv_n = drive_knob*0.01;
-drv_g_raw = 1.0+11.0*drv_n*drv_n;
+drv_g_raw = 1.0+drv_n*(4.0+13.0*drv_n);
 drv_gain = drv_g_raw:si.smoo;
-post_trim = (1.0/(1.0+0.55*(drv_g_raw-1.0))):si.smoo;
+post_trim = (1.0/(1.0+0.62*(drv_g_raw-1.0))):si.smoo;
 
 // ---- Stereo Orchestration ----
 flt_ch(ch, x) = y:*(post_trim):fi.dcblocker:pd_soft_clip:*(level_knob)

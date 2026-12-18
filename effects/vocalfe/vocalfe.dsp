@@ -36,8 +36,9 @@ thresh_close = thresh_open*0.5623413;
 gate_floor = ba.db2linear(floor_db);
 deess_ratio = 0.32-0.20*deess_knob;
 deess_strength = 4.20*deess_knob*deess_knob;
-clip_drive = ba.db2linear(drive_db);
-clip_ceil = 1.0/(1.0+0.45*(clip_drive-1.0));
+drv_u = drive_db*0.08333333;
+clip_drive = 1.0+drv_u*(7.5+9.5*drv_u);
+clip_ceil = 1.0/(1.0+(clip_drive-1.0)/(1.0+0.14*clip_drive));
 
 // ---- Stage 1: 2-Pole Butterworth HPF ----
 stage1_hpf(x) = fi.svf.hp(hpf_hz, 0.70710678, x);

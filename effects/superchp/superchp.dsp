@@ -62,10 +62,10 @@ is_zoh = ba.if(model_sel>2.5, 1.0, 0.0);
 // BRR voice clock step relative to 44.1 kHz (4.0 kHz .. 32.0 kHz)
 rate_step = aa.clip(0.0907, 0.72562358, (rate_khz*1000.0)/ma.SR);
 
-// BRR ADPCM blend & pre-drive
+// BRR ADPCM blend & pre-drive (calibrated for -18 dBFS Zoom pedal bus)
 brr_blend = grit_knob;
-drv_pre = 1.0+drive_knob*(2.2+4.0*drive_knob);
-drv_comp = 1.0/(1.0+drive_knob*1.55);
+drv_pre = 1.0+drive_knob*(9.5+14.5*drive_knob);
+drv_comp = 1.0/(1.0+drive_knob*(9.5-4.6*drive_knob));
 // Extra quantization coarsening above Grit=55
 q_scale = 0.75+grit_knob*1.45;
 out_gain = level_knob*drv_comp;

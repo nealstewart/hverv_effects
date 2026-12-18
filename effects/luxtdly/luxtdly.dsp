@@ -179,10 +179,10 @@ pre_stage(x) = (u_b+0.08*drive*u_b2)*(1.0-0.12*drive*min(2.0, u_b2))*pre_norm
         u_b2 = u_b*u_b;
     };
 
-// Format-calibrated tape gain staging (unity repeat gain at Drive=50 so Fdbk behaves predictably)
-in_gain = (1.05+1.95*drive+2.80*drive*drive*drive)*fmt_drv_scale;
+// Format-calibrated tape gain staging (unity repeat gain at Drive=50 on -18 dBFS Zoom bus)
+in_gain = (1.50+2.85*drive+4.05*drive*drive*drive)*fmt_drv_scale;
 dc_asym = 0.042*(0.35+0.65*drive)*fmt_asym;
-makeup = (1.92/(1.0+1.85*drive+4.45*drive*drive))*fmt_trim;
+makeup = (1.42/(1.0+1.85*drive+4.45*drive*drive))*fmt_trim;
 
 // Tone-controlled HF bandwidth ceiling (modulated slightly by flutter/drift for FM-to-AM shimmer)
 bw_hz_eff = min(18000.0, fmt_bw_hz*(0.28+1.15*tone*tone));

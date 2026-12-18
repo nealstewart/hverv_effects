@@ -76,12 +76,12 @@ tone_eff = aa.clip(0.0, 1.0, tone_knob+dark_bias);
 v_iir = max(0.12, 0.86-tone_eff*0.72);
 // BBD modulation depth in samples (up to ~175 samples = ~4.0 ms)
 mod_smps = mod_knob*mod_knob*175.0;
-// Feedback drive & progressive grit parameters
+// Feedback drive & progressive grit parameters (calibrated for -18 dBFS Zoom pedal bus)
 fb_gain = fdbk_knob*0.98;
-sat_drive = 1.0+grit_knob*1.45;
-sat_inv = 1.0/(1.0+grit_knob*0.85);
-// Grit bit-quantization scale (soft 7..11-bit step blend)
-q_blend = grit_knob*grit_knob*0.55;
+sat_drive = 1.0+grit_knob*(6.5+10.5*grit_knob);
+sat_inv = 1.0/(1.0+grit_knob*(6.0+0.8*grit_knob));
+// Grit bit-quantization scale (soft 6..10-bit step blend)
+q_blend = grit_knob*grit_knob*0.60;
 // Constant-dry Zoom / Strymon dry/wet mix
 dry_gain = min(1.0, 2.0*(1.0-mix_knob)):si.smoo;
 wet_gain = min(1.0, 2.0*mix_knob):si.smoo;
@@ -90,7 +90,7 @@ wet_gain = min(1.0, 2.0*mix_knob):si.smoo;
 spu_grit(x) = sat+q_blend*(crushed-sat)
     with {
         sat = pd_sat16(x*sat_drive)*sat_inv;
-        crushed = int(sat*96.0)*0.010416667;
+        crushed = int(sat*64.0)*0.015625;
     };
 
 // ---- 4. Dual-Rate Quadrature BBD LFO ----
@@ -114,11 +114,11 @@ ps1_dly_step(xL, xR, sL, sR, wL, wR) = nwL, nwR, outL, outR
         tapR = pd_fdelay3_n(32768, dR, wR);
         tapR2 = pd_fdelay1_n(32768, dR2, wR);
 
-        dampedL = pd_ema(v_iir, pd_allpass1(-0.28, tapL));
-        dampedR = pd_ema(v_iir, pd_allpass1(0.25, tapR));
+        dampedL = spu_grit(pd_ema(v_iir, pd_allpass1(-0.28, tapL)));
+        dampedR = spu_grit(pd_ema(v_iir, pd_allpass1(0.25, tapR)));
 
-        fbL = spu_grit((same_fb_mul*dampedL+cross_fb_mul*dampedR)*fb_gain);
-        fbR = spu_grit((same_fb_mul*dampedR+cross_fb_mul*dampedL)*fb_gain);
+        fbL = (same_fb_mul*dampedL+cross_fb_mul*dampedR)*fb_gain;
+        fbR = (same_fb_mul*dampedR+cross_fb_mul*dampedL)*fb_gain;
 
         mono_s = 0.5*(sL+sR);
         injL = ba.if(is_ping, 0.707*(sL+sR), ba.if(is_mono_mh|is_mono_single, mono_s, sL));

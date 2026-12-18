@@ -67,9 +67,9 @@ mag_levels = ba.if(bits_knob<0.01,
     0.0,
     max(11.0, floor(11.0+(1.0-bits_knob)*(1.0-bits_knob)*570.0)));
 
-// Pre-PCM overdrive & automatic loudness compensation
-drv_gain = 1.0+drive_knob*(2.2+4.0*drive_knob);
-drv_comp = 1.0/(1.0+drive_knob*1.55);
+// Pre-PCM overdrive & automatic loudness compensation (calibrated for -18 dBFS Zoom pedal bus)
+drv_gain = 1.0+drive_knob*(9.5+14.5*drive_knob);
+drv_comp = 1.0/(1.0+drive_knob*(9.5-4.6*drive_knob));
 out_gain = level_knob*drv_comp;
 
 // ---- 3. Random Sample & Hold (`pd_lf_sh(200.0)` in Q31 Loop 1) Clock Jitter ----

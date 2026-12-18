@@ -49,7 +49,7 @@ import("pedal.lib");
 // ---- Page 1: VCA Glue & Analog Drive ----
 // Smooth after block-rate nonlinear conversions (`db2linear`, `1/ratio`) so
 // `sh_powf` and `sh_fdiv` hoist cleanly out of the 16-sample audio loop on C674x.
-thresh_db = hslider("Thresh[1][unit:dB][tooltip:Compression threshold (-24 to 0 dBFS, default -10 dB).]", -10.0, -24.0, 0.0, 0.5):si.smoo;
+thresh_db = hslider("Thresh[1][unit:dB][tooltip:Compression threshold (-36 to 0 dBFS, default -18 dB for Zoom pedal bus).]", -18.0, -36.0, 0.0, 0.5):si.smoo;
 ratio_raw = hslider("Ratio[2][tooltip:Bus compression ratio (1.5:1 to 6.0:1, default 2.0:1).]", 2.0, 1.5, 6.0, 0.25);
 drive_raw = hslider("Drive[3][unit:dB][tooltip:Analog transformer/Class-A saturation drive (0 to +12 dB, default +3 dB).]", 3.0, 0.0, 12.0, 0.5);
 makeup_raw = hslider("Makeup[4][unit:dB][tooltip:Output makeup trim (-12 to +12 dB, default 0 dB).]", 0.0, -12.0, 12.0, 0.5);
@@ -74,8 +74,9 @@ drive_norm = drive_raw*0.08333333;
 makeup_lin = ba.db2linear(makeup_raw);
 
 // Auto-level compensation combined with Makeup into a single post-decimation gain
-sat_in_g = (drive_lin*1.30):si.smoo;
-out_gain = (makeup_lin/(1.30*(1.0+0.65*(drive_lin-1.0)))):si.smoo;
+// Calibrated for -18 dBFS Zoom pedal bus (3.40x internal pre-gain into tanh + inverse trim)
+sat_in_g = (drive_lin*3.40):si.smoo;
+out_gain = (makeup_lin/(3.40*(1.0+0.48*(drive_lin-1.0)))):si.smoo;
 asym_amt = (0.10*(0.25+0.75*drive_norm)):si.smoo;
 
 // 1-pole shelf pole (~4.2 kHz) for pre-emphasis & combined de-emphasis / Tone tilt
@@ -149,10 +150,10 @@ sat_channel(in_g, asym_base, drift, x) = x:pre_emph(shelf_a_dyn):sat_4x(asym_dyn
         ax = abs(x);
         // ~12 ms rectified envelope + ~0.4 Hz thermal drift modulate asymmetry
         env12 = pd_ema(env12_a, ax);
-        asym_dyn = asym_base*(1.0+0.35*min(1.0, env12*2.5)+0.15*drift);
+        asym_dyn = asym_base*(1.0+0.35*min(1.0, env12*5.0)+0.15*drift);
         // ~4 ms rectified envelope softens pre-emphasis `shelf_a` downward on peaks
         env4 = pd_ema(env4_a, ax);
-        shelf_a_dyn = shelf_a*(1.0-0.30*min(1.0, env4*2.0));
+        shelf_a_dyn = shelf_a*(1.0-0.30*min(1.0, env4*4.0));
     };
 
 // ---- 5. Stereo Bus Compressor + 4x Sat + Phase-Aligned Parallel Mix ----
