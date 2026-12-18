@@ -23,7 +23,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "SUPER CHIP";
 declare zd2_badge "SC";
-declare description "16-bit era 4-bit BRR ADPCM codec (F0-F3 predictors), 4-point Gaussian interpolator, 4-32 kHz voice clock, and 4 output models. Thanks to Ken Kutaragi (SNES S-DSP) and Near (byuu) & Shay Green (blargg) (BRR/Gaussian docs).";
+declare description "SNES Sony S-DSP-inspired 16-bit era 4-bit BRR ADPCM codec (F0-F3 predictors), 4-point Gaussian interpolator, 4-32 kHz voice clock, and 4 output models.";
 declare credits "Ken Kutaragi (SNES Sony S-DSP chip); Near (byuu) & Shay Green (blargg) (SPC700/BRR & Gaussian ROM documentation)";
 declare zd2_dspload "20";
 declare zd2_intentional_aliasing "true";

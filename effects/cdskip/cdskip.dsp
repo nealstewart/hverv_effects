@@ -36,7 +36,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "CD SKIP";
 declare zd2_badge "CD";
-declare description "Scratched-CD / failing Discman tracking-skip & CIRC read-error burst looper (UNLATCH=retro grab, LATCH=auto transient) with laser-hunt, stereo desync, and clean Butterworth LPF. Thanks to Markus Popp / Oval (scratched-CD skip aesthetic).";
+declare description "Oval-inspired scratched-CD / failing Discman tracking-skip & CIRC read-error burst looper (UNLATCH=retro grab, LATCH=auto transient) with laser-hunt, stereo desync, and clean Butterworth LPF.";
 declare credits "Markus Popp / Oval (scratched-CD skip & read-error aesthetic)";
 declare zd2_dspload "27";
 declare zd2_footswitch "unlatch";

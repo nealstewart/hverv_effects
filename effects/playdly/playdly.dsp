@@ -27,7 +27,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "PLAY DELAY";
 declare zd2_badge "PD";
-declare description "22.05 kHz half-rate / BBD hybrid stereo echo with 4 modes (Echo, Ping-Pong, Tape, Dark) and beat-synced subdivisions. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).";
+declare description "PlayStation 1 SPU / BBD hybrid 22.05 kHz half-rate stereo echo with 4 modes (Echo, Ping-Pong, Tape, Dark) and beat-synced subdivisions.";
 declare credits "Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)";
 declare zd2_dspload "30";
 declare zd2_footswitch "true";

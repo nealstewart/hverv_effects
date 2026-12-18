@@ -60,7 +60,7 @@ clk_step = aa.clip(0.05, 1.0, (rate_khz*1000.0*clk_mul)/SR);
 pre_gain = 1.0+drv_knob*(4.5+9.5*drv_knob);
 pre_comp = 1.0/(1.0+drv_knob*(3.8+3.8*drv_knob));
 
-// Bit-depth quantizer levels: 0->4096 (clean), 50->180 (crunchy 12-bit at 0.25 RMS), 100->20 (6-bit)
+// Bit-depth quantizer levels: 0->4096 (clean), 50->180 (crunchy 12-bit on -18..-12 dBFS bus), 100->20 (6-bit)
 q_levels = max(18.0, 4096.0*pow(0.0044, bits_knob));
 
 // ZDF SVF analog LPF coefficients (SR-relative, clamped safely below Nyquist)

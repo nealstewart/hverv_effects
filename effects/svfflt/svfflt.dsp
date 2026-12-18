@@ -22,7 +22,7 @@ declare author "hverv";
 declare version "2.20";
 declare zd2_display "SVF FLT";
 declare zd2_badge "SF";
-declare description "2x-oversampled 6-type ZDF analog filter (CLEAN SVF, Korg35 MS-20, Moog 24 dB Ladder, TB-303 Diode Ladder, Wasp CMOS, Sherman) with LP/BP/HP modes. Thanks to Vadim Zavalishin (ZDF theory), Will Pirkle (Korg35/diode ZDF), Andy Simper (Cytomic SVF), Lorenzo Della Cioppa (ladder ZDF fix), Bob Moog (ladder), Fumio Mieda (MS-20), Tadao Kikumoto (TB-303), Chris Huggett (Wasp), and Herman Gillis (Sherman).";
+declare description "2x-oversampled 6-type ZDF analog filter (CLEAN SVF, Korg35 MS-20, Moog 24 dB Ladder, TB-303 Diode Ladder, Wasp CMOS, Sherman) with LP/BP/HP modes.";
 declare credits "Vadim Zavalishin (TPT/ZDF filter theory); Will Pirkle (Korg35 & diode-ladder ZDF models); Andy Simper (Cytomic SVF); Lorenzo Della Cioppa (ZDF ladder feedback correction); Bob Moog (24 dB transistor ladder); Fumio Mieda (Korg35 MS-20); Tadao Kikumoto (TB-303 diode ladder); Chris Huggett (EDP Wasp CMOS filter); Herman Gillis (Sherman Filterbank)";
 declare zd2_dspload "38";
 

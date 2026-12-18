@@ -27,7 +27,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "FIR ECHO";
 declare zd2_badge "FE";
-declare description "32 kHz stereo echo with 8-tap signed 1.7 fixed-point FIR filter (RAW, WARM, METAL, CAVE), beat-sync, and 16-bit sat/wrap. Thanks to Ken Kutaragi (SNES S-DSP FIR echo) and Near (byuu) & Shay Green (blargg) (S-DSP docs).";
+declare description "SNES Sony S-DSP-inspired 32 kHz stereo echo with 8-tap signed 1.7 fixed-point FIR filter (RAW, WARM, METAL, CAVE), beat-sync, and 16-bit sat/wrap.";
 declare credits "Ken Kutaragi (SNES Sony S-DSP 8-tap FIR echo); Near (byuu) & Shay Green (blargg) (S-DSP echo documentation)";
 declare zd2_dspload "22";
 declare zd2_footswitch "true";

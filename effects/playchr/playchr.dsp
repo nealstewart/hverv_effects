@@ -26,7 +26,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "PLAY CHR";
 declare zd2_badge "PC";
-declare description "22.05 kHz 3-voice stereo modulation chorus with 16-bit saturation and warm low-pass rolloff. Thanks to Ken Kutaragi (PS1 SPU) and Martin Korth (nocash) & Neill Corlett (PS1 SPU docs).";
+declare description "PlayStation 1 SPU-inspired 22.05 kHz 3-voice stereo modulation chorus with 16-bit saturation and warm low-pass rolloff.";
 declare credits "Ken Kutaragi (PS1 CXD2922Q SPU architecture); Martin Korth (nocash) & Neill Corlett (PS1 SPU documentation)";
 declare zd2_dspload "26";
 declare zd2_footswitch "true";

@@ -18,7 +18,7 @@
 //      - `BRR`:   random bit-depth quantization down to ~2.5-bit (`0` = off).
 //      - `RndMd`: re-roll on `STOMP`, every `SLICE` wrap, or `BOTH`.
 //   3. Dual Filter Section (Driven Analog LPF -> Clean HPF):
-//      - `LPF`: pedal-level (-18 dBFS / 0.25 RMS) unity-calibrated OTA soft
+//      - `LPF`: pedal-level (-18 dBFS) unity-calibrated OTA soft
 //        saturation (`pd_soft_clip(x * 2.5) * 0.40`) into a 2-pole resonant SVF
 //        (`350 Hz .. 16 kHz`, Q = 0.87; defaults to `100` open).
 //      - `HPF`: clean, undriven 2-pole Butterworth HPF (`40 Hz .. 3,500 Hz`,
@@ -136,7 +136,7 @@ stut_engine_step(mono_in, is_frozen, stomp_edge, n1, n2, n3, prev_ph, prev_win, 
             s_srr);
 
         // Driven Emulated Analog 2-Pole Resonant LPF (Q = 0.87) with pedal-level
-        // (-18 dBFS / 0.25 RMS) unity-calibrated OTA soft saturation
+        // (-18 dBFS) unity-calibrated OTA soft saturation
         s_ota = pd_soft_clip(s_brr*2.5)*0.40;
         s_lpf = fi.svf.lp(lpf_hz, 0.87, s_ota);
 

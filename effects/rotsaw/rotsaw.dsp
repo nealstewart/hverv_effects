@@ -16,7 +16,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "ROT SAW";
 declare zd2_badge "RS";
-declare description "Dying-9V Boss HM-2 chainsaw distortion coupled with Contact Disruptor: 110 Hz sub anchor, 9V-starved clipping rails, in-loop arc exciting the dual-band gyrators, and sag-darkened fizz tamer. Thanks to Yoshinori Ikegami.";
+declare description "Dying-9V Boss HM-2 chainsaw distortion coupled with Contact Disruptor: 110 Hz sub anchor, 9V-starved clipping rails, in-loop arc exciting the dual-band gyrators, and sag-darkened fizz tamer.";
 declare credits "Yoshinori Ikegami (Boss HM-2 circuit)";
 declare zd2_dspload "44.83";
 

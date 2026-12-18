@@ -26,7 +26,7 @@ declare author "hverv";
 declare version "2.00";
 declare zd2_display "LUX HALL";
 declare zd2_badge "LX";
-declare description "Deluxe full-SDRAM 8x8 Hadamard FDN hall: T60-matched lines, allpass-interpolated tank, early reflections, M/S diffusion, air shelf, and DC-safe infinite freeze. Thanks to Manfred Schroeder (all-pass diffusion), Michael Gerzon (FDN reverb), and Jean-Marc Jot (T60-matched FDN damping).";
+declare description "Deluxe full-SDRAM 8x8 Hadamard FDN hall: T60-matched lines, allpass-interpolated tank, early reflections, M/S diffusion, air shelf, and DC-safe infinite freeze.";
 declare credits "Manfred Schroeder (all-pass diffuser & comb reverberator); Michael Gerzon (unitary FDN reverb); Jean-Marc Jot (T60-matched FDN damping)";
 declare zd2_dspload "53";
 declare zd2_footswitch "true";

@@ -37,7 +37,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "GRAINDLY";
 declare zd2_badge "GD";
-declare description "Stereo 4-voice granular delay: 1.48 s shared SDRAM buffer, stepped pitch / reverse grains, spray clouds, and toned DC-safe regenerative feedback. Thanks to Curtis Roads (granular synthesis theory) and Barry Truax (real-time granulation).";
+declare description "Stereo 4-voice granular delay: 1.48 s shared SDRAM buffer, stepped pitch / reverse grains, spray clouds, and toned DC-safe regenerative feedback.";
 declare credits "Curtis Roads (microsound & granular synthesis theory); Barry Truax (real-time granular synthesis)";
 declare zd2_dspload "30";
 declare zd2_footswitch "true";

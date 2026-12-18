@@ -29,7 +29,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "MEGA CHIP";
 declare zd2_badge "MC";
-declare description "16-bit FM-era MEGA CHIP 9-bit ladder DAC, Z80 PCM rate/jitter, and analog output stage emulator. Thanks to Nemesis & Alexey Khokholov (Nuke.YKT) (MEGA CHIP ladder DAC reverse-engineering).";
+declare description "16-bit FM-era MEGA CHIP 9-bit ladder DAC, Z80 PCM rate/jitter, and analog output stage emulator.";
 declare credits "Nemesis & Alexey Khokholov (Nuke.YKT) (Sega Genesis MEGA CHIP ladder DAC & silicon reverse-engineering)";
 declare zd2_dspload "20";
 declare zd2_footswitch "true";

@@ -35,7 +35,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "BUS GLUE";
 declare zd2_badge "BG";
-declare description "Transparent feed-forward stereo VCA mix-bus glue compressor with 2nd-order SC HPF, 4 dB soft knee, dual-stage auto-release, subtle VCA trim drift, and parallel mix. Thanks to Colin Sanders & Alan Smart (SSL VCA bus compressor).";
+declare description "SSL 4000 G-series-inspired transparent feed-forward stereo VCA mix-bus glue compressor with 2nd-order SC HPF, 4 dB soft knee, dual-stage auto-release, subtle VCA trim drift, and parallel mix.";
 declare credits "Colin Sanders & Alan Smart (SSL 4000 G-series VCA mix-bus compressor)";
 declare zd2_dspload "12";
 

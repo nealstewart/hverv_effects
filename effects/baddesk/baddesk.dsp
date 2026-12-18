@@ -15,7 +15,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "BAD DESK";
 declare zd2_badge "BD";
-declare description "Failing vintage analog console channel strip coupled with Contact Disruptor: Tascam-style 3-band Low/Mid/High EQ (+/-12 dB), kick-driven sub-to-highs rail collapse, starved-rail clipping, and in-loop oxide-diode bleed. Thanks to Greg Mackie.";
+declare description "Failing Mackie 1202/CR-1604-inspired analog console channel strip coupled with Contact Disruptor: Tascam-style 3-band Low/Mid/High EQ (+/-12 dB), kick-driven sub-to-highs rail collapse, starved-rail clipping, and in-loop oxide-diode bleed.";
 declare credits "Greg Mackie (1202/CR-1604 console preamp)";
 declare zd2_dspload "41.25";
 

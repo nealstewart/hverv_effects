@@ -31,7 +31,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "AVALON FLG";
 declare zd2_badge "AF";
-declare description "EHX Electric Mistress (SAD1024/MN3007 0.25 ms silvery comb + Filter Matrix) & Boss BF-2 Flanger (MN3207 1..13 ms swirl) (MISTR, MATRX, BF-2, 4AD ST). Thanks to David Cockerell (Electric Mistress), Freek Sangster (BBD), and Robin Guthrie & Miki Berenyi.";
+declare description "EHX Electric Mistress (SAD1024/MN3007 0.25 ms silvery comb + Filter Matrix) & Boss BF-2 Flanger (MN3207 1..13 ms swirl) (MISTR, MATRX, BF-2, 4AD ST).";
 declare credits "David Cockerell (Electro-Harmonix Electric Mistress & Filter Matrix); Freek Sangster (Bucket-Brigade Device invention); Robin Guthrie / Cocteau Twins & Miki Berenyi / Lush (4AD flanger sound)";
 declare zd2_dspload "18";
 declare zd2_footswitch "true";

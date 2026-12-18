@@ -24,7 +24,7 @@ declare author "hverv";
 declare version "1.10";
 declare zd2_display "SUNNY ENS";
 declare zd2_badge "SE";
-declare description "ARP/Eminent Solina-inspired 3-phase dual-LFO (0.6 Hz + 6 Hz) TDA1022 BBD string ensemble with Sallen-Key filters. Thanks to Freek Sangster (BBD invention) and Jurgen Haible (Solina Triple Chorus analysis & stereo expansion).";
+declare description "ARP/Eminent Solina-inspired 3-phase dual-LFO (0.6 Hz + 6 Hz) TDA1022 BBD string ensemble with Sallen-Key filters.";
 declare credits "Freek Sangster (Bucket-Brigade Device invention); Jurgen Haible (Solina Triple Chorus analysis & stereo expansion)";
 declare zd2_dspload "20";
 declare zd2_footswitch "true";

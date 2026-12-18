@@ -9,7 +9,7 @@
 //       f_adaa(u0, u1) = (F(u1) - F(u0)) / (u1 - u0)
 //     using closed-form unified antiderivatives of sin(u), sin^2(u), and sin^3(u).
 //
-// Signal chain (calibrated for the Zoom MS Plus ~0.24 RMS / -12.4 dBFS bus):
+// Signal chain (calibrated for the Zoom MS Plus -18..-12 dBFS bus):
 //   1. Pre-fold 30 Hz sub-cleanup HPF + adjustable Pre-Fold LPF (`PreLP`)
 //   2. 4x-Oversampled ADAA Multi-Stage Wavefolder (`pd_wavefold4_step`) with 4 topologies:
 //        - WEST  : Buchla 259-style smooth sine wavefolder (rubbery, liquid harmonics)
@@ -28,7 +28,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "WAVEFLD";
 declare zd2_badge "WF";
-declare description "4x-oversampled ADAA West-Coast analog wavefolder (Buchla/Lockhart/Serge/Clip) with symmetry bias, pre-fold smoothing LPF, and post-fold tone. Thanks to Fabian Esqueda, Julian Parker & Vesa Valimaki (ADAA wavefolding), Don Buchla (259 folder), Bryan Lockhart (BJT folder), and Serge Tcherepnin (Wave Multiplier).";
+declare description "4x-oversampled ADAA West-Coast analog wavefolder (Buchla/Lockhart/Serge/Clip) with symmetry bias, pre-fold smoothing LPF, and post-fold tone.";
 declare credits "Fabian Esqueda, Julian Parker & Vesa Valimaki (ADAA wavefolding); Don Buchla (Buchla 259 timbre wavefolder); Bryan Lockhart (Lockhart BJT wavefolder); Serge Tcherepnin (Serge Wave Multiplier)";
 declare zd2_dspload "23";
 
@@ -97,7 +97,7 @@ tone_a = ema_hz(tone_fc):si.smoo;
 pole_dc = exp(-2.0*ma.PI*35.0/ma.SR);
 dc_block(x) = x-si.smooth(pole_dc, x);
 
-// Gain-staged output trim so nominal 0.24 RMS sits near unity across Fold range
+// Gain-staged output trim so nominal -18..-12 dBFS bus sits near unity across Fold range
 out_trim = (0.34/(1.0+0.22*fold_n)):si.smoo;
 mix_w = mix_knob*0.01:si.smoo;
 

@@ -32,7 +32,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "DESK DRV";
 declare zd2_badge "DK";
-declare description "Overdriven compact analog console channel strip preamp with soft clipping and 3-band EQ. Thanks to Greg Mackie (1202/CR-1604 console preamp circuit).";
+declare description "Overdriven Mackie 1202/CR-1604-inspired compact analog console channel strip preamp with soft clipping and 3-band EQ.";
 declare credits "Greg Mackie (Mackie 1202/CR-1604 console preamp circuit)";
 declare zd2_dspload "35";
 

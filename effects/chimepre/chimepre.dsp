@@ -30,7 +30,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "CHIME PR";
 declare zd2_badge "CP";
-declare description "True-stereo 4x-oversampled jangly indie rock preamp inspired by the Vox AC30 Top Boost, Roland JC-120 Bright preamp, Dallas Rangemaster treble booster, and starved-rail JFET sag (AC30, JC120, TREB, SAG). Thanks to Dick Denney & Tom Jennings (Vox AC30), Ikutaro Kakehashi (JC-120), and Gary Hurst (Rangemaster).";
+declare description "True-stereo 4x-oversampled jangly indie rock preamp inspired by the Vox AC30 Top Boost, Roland JC-120 Bright preamp, Dallas Rangemaster treble booster, and starved-rail JFET sag (AC30, JC120, TREB, SAG).";
 declare credits "Dick Denney & Tom Jennings (Vox AC30 Top Boost); Ikutaro Kakehashi (Roland JC-120); Gary Hurst (Dallas Rangemaster)";
 declare zd2_dspload "53";
 declare zd2_footswitch "true";

@@ -32,7 +32,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "WT DELAY";
 declare zd2_badge "WT";
-declare description "Two-parallel-delay wavetable echo: amplitude feedback delay modulating a live-captured 64-frame ZOH wavetable sequencer. Thanks to Wolfgang Palm (PPG wavetable synthesis).";
+declare description "PPG-inspired two-parallel-delay wavetable echo: amplitude feedback delay modulating a live-captured 64-frame ZOH wavetable sequencer.";
 declare credits "Wolfgang Palm (PPG wavetable synthesis)";
 declare zd2_dspload "28";
 

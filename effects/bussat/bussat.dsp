@@ -39,7 +39,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "BUS SAT";
 declare zd2_badge "BS";
-declare description "High-fidelity stereo VCA bus compressor with 4x oversampled polyphase anti-aliased analog transformer saturation, tone tilt, and phase-aligned parallel mix. Thanks to Colin Sanders & Alan Smart (SSL VCA bus compressor).";
+declare description "SSL 4000 G-series-inspired stereo VCA bus compressor with 4x oversampled polyphase anti-aliased analog transformer saturation, tone tilt, and phase-aligned parallel mix.";
 declare credits "Colin Sanders & Alan Smart (SSL 4000 G-series VCA mix-bus compressor)";
 declare zd2_dspload "28";
 

@@ -35,7 +35,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "LUX TDLY";
 declare zd2_badge "TD";
-declare description "True-stereo multi-head 6-format tape echo expanding Lux Tape's 4x-oversampled Jiles-Atherton hysteresis, FET bloom, capstan drag, Brownian drift, and FM-to-AM dropouts into a regenerative tape delay loop (Single, Dual, Tri-head, Ping-Pong) with BPM sync and trailing bypass. Thanks to Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis).";
+declare description "True-stereo multi-head 6-format tape echo expanding Lux Tape's 4x-oversampled Jiles-Atherton hysteresis, FET bloom, capstan drag, Brownian drift, and FM-to-AM dropouts into a regenerative tape delay loop (Single, Dual, Tri-head, Ping-Pong) with BPM sync and trailing bypass.";
 declare credits "Jatin Chowdhury (CHOW Tape Jiles-Atherton hysteresis model)";
 declare zd2_dspload "48";
 declare zd2_footswitch "true";

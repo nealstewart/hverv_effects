@@ -12,7 +12,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "OCT RING";
 declare zd2_badge "SH";
-declare description "True-stereo Hellektro Octave/Ring-Mod Fuzz: isolated dual full-wave rectifier octave gnarl, detuned stereo ring modulator, shared starved-BJT gate/sag, and 4x oversampled gated velcro fuzz. Thanks to Roger Mayer (Octavia octave-fuzz rectifier).";
+declare description "True-stereo Octavia-inspired Octave/Ring-Mod Fuzz: isolated dual full-wave rectifier octave gnarl, detuned stereo ring modulator, shared starved-BJT gate/sag, and 4x oversampled gated velcro fuzz.";
 declare credits "Roger Mayer (Octavia full-wave rectifier octave-fuzz circuit)";
 declare zd2_dspload "42";
 

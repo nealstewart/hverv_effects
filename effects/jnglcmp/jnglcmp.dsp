@@ -27,7 +27,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "JNGL CMP";
 declare zd2_badge "JC";
-declare description "True-stereo Diamond CPR-1-inspired VTL5C3 optical feedback guitar compressor (dual-stage optical release, 110 Hz SC HPF) with classic 900 Hz +/-6 dB jangle Tilt EQ and parallel mix. Thanks to Diamond Pedals.";
+declare description "True-stereo Diamond CPR-1-inspired VTL5C3 optical feedback guitar compressor (dual-stage optical release, 110 Hz SC HPF) with classic 900 Hz +/-6 dB jangle Tilt EQ and parallel mix.";
 declare credits "Diamond Pedals (CPR-1 optical compressor & 900 Hz Tilt EQ)";
 declare zd2_dspload "14";
 declare zd2_footswitch "true";

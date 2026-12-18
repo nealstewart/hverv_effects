@@ -29,7 +29,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "GLID VIB";
 declare zd2_badge "GV";
-declare description "Boss VB-2/VB-2W MN3007 BBD pitch vibrato with envelope-triggered Jazzmaster Rise glide and Chase Bliss Warped Vinyl drift (VB2, GLIDE, WARP). Thanks to Freek Sangster (BBD invention) and Joel Korte (Warped Vinyl).";
+declare description "Boss VB-2/VB-2W MN3007 BBD pitch vibrato with envelope-triggered Jazzmaster Rise glide and Chase Bliss Warped Vinyl drift (VB2, GLIDE, WARP).";
 declare credits "Freek Sangster (Bucket-Brigade Device invention); Joel Korte (Chase Bliss Warped Vinyl)";
 declare zd2_dspload "22";
 declare zd2_footswitch "true";

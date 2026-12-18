@@ -12,7 +12,7 @@ declare author "hverv";
 declare version "1.00";
 declare zd2_display "SWED SAW";
 declare zd2_badge "SW";
-declare description "True-stereo high-gain Swedish chainsaw distortion with shared thermal sag, PCB crosstalk, and dual-band resonant mid/high gyrator EQ. Thanks to Yoshinori Ikegami (Boss HM-2 gyrator-EQ distortion circuit).";
+declare description "True-stereo Boss HM-2-inspired high-gain Swedish chainsaw distortion with shared thermal sag, PCB crosstalk, and dual-band resonant mid/high gyrator EQ.";
 declare credits "Yoshinori Ikegami (Boss HM-2 Heavy Metal gyrator-EQ distortion circuit)";
 declare zd2_dspload "58";
 
