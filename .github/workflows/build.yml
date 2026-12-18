@@ -16,7 +16,7 @@ on:
         default: "1.2.0"
 
 env:
-  FAUST_VERSION: "2.95.5"
+  FAUST_VERSION: "2.88.0"
   PIXI_VERSION: "v0.81.0"
   JUCE_VERSION: "8.0.6"
 
@@ -54,7 +54,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: builder/.build-cache/juce-src
-          key: juce-${{ env.JUCE_VERSION }}-${{ runner.os }}
+          key: juce-${{ env.JUCE_VERSION }}-${{ matrix.os }}
 
       - name: Cache Faust (macOS)
         if: runner.os == 'macOS'

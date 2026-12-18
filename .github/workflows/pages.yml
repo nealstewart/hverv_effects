@@ -11,7 +11,7 @@ on:
         default: "v0.1.1"
 
 env:
-  FAUST_VERSION: "2.95.5"
+  FAUST_VERSION: "2.88.0"
   PIXI_VERSION: "v0.81.0"
 
 permissions:
