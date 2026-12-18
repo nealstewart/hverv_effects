@@ -9,11 +9,16 @@ on:
       builder_ref:
         description: "Branch, tag, or commit of nealstewart/faust2zd22vst"
         required: false
-        default: "main"
+        default: "77e924f7b4c8453ecbaffd0f816bd99730ed8d13"
       version:
         description: "Plugin semantic version"
         required: false
         default: "1.2.0"
+
+env:
+  FAUST_VERSION: "2.95.5"
+  PIXI_VERSION: "v0.81.0"
+  JUCE_VERSION: "8.0.6"
 
 jobs:
   build:
@@ -21,9 +26,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             platform_label: macOS-Universal
-          - os: windows-latest
+          - os: windows-2022
             platform_label: Windows-x64
 
     runs-on: ${{ matrix.os }}
@@ -36,32 +41,52 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: nealstewart/faust2zd22vst
-          ref: ${{ inputs.builder_ref || 'main' }}
+          ref: ${{ inputs.builder_ref || '77e924f7b4c8453ecbaffd0f816bd99730ed8d13' }}
           path: builder
 
       - name: Setup Pixi environment (from pyproject.toml)
         uses: prefix-dev/setup-pixi@v0.8.1
         with:
-          pixi-version: latest
+          pixi-version: ${{ env.PIXI_VERSION }}
           cache: true
 
       - name: Cache JUCE source
         uses: actions/cache@v4
         with:
           path: builder/.build-cache/juce-src
-          key: juce-8.0.6-${{ runner.os }}
+          key: juce-${{ env.JUCE_VERSION }}-${{ runner.os }}
 
-      - name: Install Faust (macOS)
+      - name: Cache Faust (macOS)
         if: runner.os == 'macOS'
-        run: brew install faust
+        id: cache-faust-macos
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/faust-${{ env.FAUST_VERSION }}
+          key: faust-${{ env.FAUST_VERSION }}-macos-arm64
 
-      - name: Install Faust (Windows)
+      - name: Install pinned Faust (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          FAUST_DIR="$HOME/.local/faust-${FAUST_VERSION}"
+          if [ ! -x "$FAUST_DIR/bin/faust" ]; then
+            curl -fsSL "https://github.com/grame-cncm/faust/releases/download/${FAUST_VERSION}/Faust-${FAUST_VERSION}-arm64.dmg" -o /tmp/faust.dmg
+            hdiutil attach /tmp/faust.dmg -mountpoint /tmp/faust_dmg -nobrowse -quiet
+            FAUST_ROOT="$(dirname "$(find /tmp/faust_dmg -maxdepth 2 -type d -name bin -print -quit)")"
+            mkdir -p "$FAUST_DIR"
+            cp -R "$FAUST_ROOT"/* "$FAUST_DIR/"
+            hdiutil detach /tmp/faust_dmg -quiet
+          fi
+          echo "$FAUST_DIR/bin" >> "$GITHUB_PATH"
+          "$FAUST_DIR/bin/faust" --version
+
+      - name: Install pinned Faust (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $url = "https://github.com/grame-cncm/faust/releases/download/2.95.5/Faust-2.95.5-win64.exe"
+          $url = "https://github.com/grame-cncm/faust/releases/download/$env:FAUST_VERSION/Faust-$env:FAUST_VERSION-win64.exe"
           Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\Faust-win64.exe"
           Start-Process -FilePath "$env:TEMP\Faust-win64.exe" -ArgumentList "/S" -Wait
+          & "C:\Program Files\Faust\bin\faust.exe" --version
 
       - name: Build & package HvervEffects VST3
         env:
@@ -77,7 +102,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:

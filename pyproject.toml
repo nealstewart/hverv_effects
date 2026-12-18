@@ -4,7 +4,7 @@ version = "1.2.0"
 description = "Canonical 60-effect Hverv Faust DSP collection for Zoom MS Plus (.ZD2), WebAssembly Studio, and native VST3 (HvervEffects.vst3)."
 requires-python = ">=3.12"
 dependencies = [
-    "faust2zd2 @ git+https://github.com/nealstewart/faust2zd2.git",
+    "faust2zd2 @ git+https://github.com/nealstewart/faust2zd2.git@c2894538a53b5530963712ff40dd7f5ea8526a47",
 ]
 
 [tool.pixi.workspace]
@@ -13,14 +13,14 @@ channels = ["conda-forge"]
 platforms = ["win-64", "osx-arm64", "osx-64", "linux-64"]
 
 [tool.pixi.dependencies]
-python = ">=3.12,<3.13"
-cmake = ">=3.25"
-ninja = ">=1.11"
-zig = ">=0.14"
+python = "3.12.*"
+cmake = ">=3.25,<4"
+ninja = ">=1.11,<2"
+zig = "==0.17.1"
 
 [tool.pixi.pypi-dependencies]
-# Installs faust2zd2 and all of its dependencies (tree-sitter, tree-sitter-c, Pillow, mido, etc.)
-faust2zd2 = { git = "https://github.com/nealstewart/faust2zd2.git" }
+# Installs faust2zd2 (pinned commit) and all of its dependencies (tree-sitter, tree-sitter-c, Pillow, mido, etc.)
+faust2zd2 = { git = "https://github.com/nealstewart/faust2zd2.git", rev = "c2894538a53b5530963712ff40dd7f5ea8526a47" }
 
 [tool.pixi.activation.env]
 FAUST2ZD2_EFFECTS_DIR = "effects"
