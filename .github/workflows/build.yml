@@ -9,7 +9,7 @@ on:
       builder_ref:
         description: "Branch, tag, or commit of nealstewart/faust2zd22vst"
         required: false
-        default: "77e924f7b4c8453ecbaffd0f816bd99730ed8d13"
+        default: "v1.3.0"
       version:
         description: "Plugin semantic version"
         required: false
@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: nealstewart/faust2zd22vst
-          ref: ${{ inputs.builder_ref || '77e924f7b4c8453ecbaffd0f816bd99730ed8d13' }}
+          ref: ${{ inputs.builder_ref || 'v1.3.0' }}
           path: builder
 
       - name: Setup Pixi environment (from pyproject.toml)
