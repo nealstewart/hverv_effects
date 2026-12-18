@@ -8,7 +8,7 @@ on:
       sdk_ref:
         description: "Branch, tag, or commit of nealstewart/faust2zd2"
         required: false
-        default: "c2894538a53b5530963712ff40dd7f5ea8526a47"
+        default: "f30b5c997f6dbd57912204d07a8f326b184339a7"
 
 env:
   FAUST_VERSION: "2.95.5"
@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: nealstewart/faust2zd2
-          ref: ${{ inputs.sdk_ref || 'c2894538a53b5530963712ff40dd7f5ea8526a47' }}
+          ref: ${{ inputs.sdk_ref || 'f30b5c997f6dbd57912204d07a8f326b184339a7' }}
           submodules: recursive
           path: faust2zd2-sdk
 
