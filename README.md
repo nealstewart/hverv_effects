@@ -91,7 +91,9 @@ This repository stores only effect sources (`effects/<slug>/*.dsp`, `helpers.*`,
 
 Run these Pixi tasks to verify effects on your computer without a connected pedal:
 
+- `pixi run test`: Runs the Hverv per-effect DSP regression test suite (`tests/test_*.py`) natively via `faust2zd2.testing`.
 - `pixi run check-audio [slugs...]`: Compiles C kernels with Zig and checks that audio output is finite, bounded within `[-8, 8]`, non-silent, and different from the dry input.
+- `pixi run check-knobs [slugs...]`: Runs `check-audio` with `--check-knobs --check-idle` to detect zipper-noise clicks on continuous knobs and idle noise leaks.
 - `pixi run check-aliasing [slugs...]`: Compares 1x output against an 8x oversampled chirp reference and measures 1x-vs-2x sample-rate drift.
 - `pixi run check-calibrate [--guitar|--electronic] [slugs...]`: Measures THD, gain staging, EQ response, and aliasing for guitar and 808+909+303 input profiles.
 - `pixi run check-benchmark [slugs...]`: Runs TI C674x VLIW cycle, memory-hierarchy, and gain-staging benchmarks.
