@@ -131,8 +131,29 @@ def cmd_pages(args: argparse.Namespace) -> int:
 
     env = os.environ.copy()
     env["FAUST2ZD2_EFFECTS_DIR"] = str(EFFECTS_DIR)
+    env["FAUST2ZD2_AUDITIONER_ONLY"] = "1"
+    env.setdefault("FAUST2ZD2_SITE_TITLE", "HvervEffects")
+    env.setdefault("FAUST2ZD2_SITE_LOGO", "HV")
+    env.setdefault(
+        "FAUST2ZD2_SITE_SUBTITLE",
+        "60-Effect WASM Pedalboard · 44.1 kHz / 16-sample blocks",
+    )
+    env.setdefault(
+        "FAUST2ZD2_SITE_LINKS",
+        json.dumps([
+            {
+                "label": "Download VST3",
+                "href": "https://github.com/nealstewart/hverv_effects/releases",
+                "title": "Download HvervEffects VST3 for macOS and Windows",
+            },
+            {
+                "label": "Built with faust2zd2",
+                "href": "https://nealstewart.github.io/faust2zd2/",
+                "title": "Built with faust2zd2 — Faust DSP SDK & Studio for Zoom MS Plus",
+            },
+        ]),
+    )
     subprocess.run([sys.executable, "-u", str(sdk_dir / "web" / "build_wasm.py")], cwd=str(sdk_dir), env=env, check=True)
-    subprocess.run([sys.executable, "-u", str(sdk_dir / "web" / "build_studio_docs.py")], cwd=str(sdk_dir), env=env, check=True)
 
     site_dir = (ROOT / args.out).resolve()
     if site_dir.exists():
@@ -140,20 +161,16 @@ def cmd_pages(args: argparse.Namespace) -> int:
     site_dir.mkdir(parents=True, exist_ok=True)
 
     web_dir = sdk_dir / "web"
-    for fname in (
-        "index.html", "app.js", "styles.css", "worklet-processor.js",
-        "studio.html", "studio.js", "studio.css", "webmidi.js",
-        "reference.html", "reference.js", "llms.txt", "llms-full.txt",
-    ):
+    for fname in ("index.html", "app.js", "styles.css", "worklet-processor.js"):
         src = web_dir / fname
         if src.is_file():
             shutil.copy2(src, site_dir / fname)
-    for dname in ("js", "studio", "vendor", "dist"):
+    for dname in ("js", "vendor", "dist"):
         src = web_dir / dname
         if src.is_dir():
             shutil.copytree(src, site_dir / dname)
     (site_dir / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"[hverv_effects] Staged GitHub Pages site at {site_dir}", flush=True)
+    print(f"[hverv_effects] Staged GitHub Pages Auditioner site at {site_dir}", flush=True)
     return 0
 
 

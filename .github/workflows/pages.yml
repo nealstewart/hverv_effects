@@ -1,4 +1,4 @@
-name: Deploy Hverv Web Auditioner & Studio to GitHub Pages
+name: Deploy Hverv Web Auditioner to GitHub Pages
 
 on:
   push:
@@ -75,7 +75,7 @@ jobs:
           echo "$FAUST_DIR/bin" >> "$GITHUB_PATH"
           "$FAUST_DIR/bin/faust" --version
 
-      - name: Build kernels, WebAssembly effects, icons, and Studio site
+      - name: Build kernels, WebAssembly effects, and Auditioner site
         run: pixi run build-pages
 
       - name: Upload GitHub Pages artifact
