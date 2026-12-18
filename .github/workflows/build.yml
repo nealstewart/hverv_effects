@@ -6,16 +6,16 @@ on:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
-      effects_ref:
-        description: "Branch, tag, or commit of nealstewart/faust2zd2"
-        required: false
-        default: "main"
       builder_ref:
         description: "Branch, tag, or commit of nealstewart/faust2zd22vst"
         required: false
         default: "main"
+      sdk_ref:
+        description: "Branch, tag, or commit of nealstewart/faust2zd2 (for pedal.lib)"
+        required: false
+        default: "main"
       version:
-        description: "Plugin semantic version (auto-derived from v* tag if omitted)"
+        description: "Plugin semantic version"
         required: false
         default: "1.2.0"
 
@@ -33,19 +33,22 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
+      - name: Checkout hverv_effects (canonical effects source)
+        uses: actions/checkout@v4
+
+      - name: Checkout faust2zd2 SDK (for pedal.lib)
+        uses: actions/checkout@v4
+        with:
+          repository: nealstewart/faust2zd2
+          ref: ${{ inputs.sdk_ref || 'main' }}
+          path: faust2zd2-sdk
+
       - name: Checkout faust2zd22vst builder
         uses: actions/checkout@v4
         with:
           repository: nealstewart/faust2zd22vst
           ref: ${{ inputs.builder_ref || 'main' }}
           path: builder
-
-      - name: Checkout Hverv Faust effects (faust2zd2)
-        uses: actions/checkout@v4
-        with:
-          repository: nealstewart/faust2zd2
-          ref: ${{ inputs.effects_ref || 'main' }}
-          path: effects-repo
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -78,7 +81,8 @@ jobs:
           PLUGIN_VERSION: ${{ inputs.version || '1.2.0' }}
         run: |
           cd builder
-          python3 -u -m faust2zd22vst3 "../effects-repo/effects" "../out" \
+          python3 -u -m faust2zd22vst3 "../effects" "../out" \
+            -I "../faust2zd2-sdk/faust2zd2/lib" \
             --name "HvervEffects" \
             --manufacturer "Hverv" \
             --version "${PLUGIN_VERSION}" \
@@ -95,7 +99,8 @@ jobs:
           PLUGIN_VERSION: ${{ inputs.version || '1.2.0' }}
         run: |
           Push-Location builder
-          python -u -m faust2zd22vst3 "..\effects-repo\effects" "..\out" `
+          python -u -m faust2zd22vst3 "..\effects" "..\out" `
+            -I "..\faust2zd2-sdk\faust2zd2\lib" `
             --name "HvervEffects" `
             --manufacturer "Hverv" `
             --version "$env:PLUGIN_VERSION"

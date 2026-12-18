@@ -1,0 +1,117 @@
+name: Deploy Hverv Web Auditioner & Studio to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sdk_ref:
+        description: "Branch, tag, or commit of nealstewart/faust2zd2"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout hverv_effects (canonical effects source)
+        uses: actions/checkout@v4
+
+      - name: Checkout faust2zd2 toolchain & Studio (with stomphacks submodule)
+        uses: actions/checkout@v4
+        with:
+          repository: nealstewart/faust2zd2
+          ref: ${{ inputs.sdk_ref || 'main' }}
+          submodules: recursive
+          path: faust2zd2-sdk
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Faust & Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y faust
+          python -m pip install --upgrade pip pillow
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.14.0
+
+      - name: Generate C674x/WASM kernels from canonical effects/*.dsp
+        env:
+          FAUST2ZD2_EFFECTS_DIR: ${{ github.workspace }}/effects
+        run: |
+          python -u - <<'PY'
+          import concurrent.futures, json, sys
+          from pathlib import Path
+          sys.path.insert(0, "faust2zd2-sdk")
+          from faust2zd2.faust_bridge import compile_dsp_to_kernel
+          from faust2zd2.target_resolver import list_faust_effect_dirs
+
+          effects_dir = Path("effects").resolve()
+          dirs = list_faust_effect_dirs(effects_dir)
+          print(f"Generating kernels for {len(dirs)} effects...", flush=True)
+
+          def _build(d: Path) -> str:
+              dsp = d / f"{d.name}.dsp"
+              res = compile_dsp_to_kernel(dsp)
+              gen = d / "gen"
+              gen.mkdir(parents=True, exist_ok=True)
+              (gen / f"{d.name}.c").write_text(res.kernel_c, encoding="utf-8")
+              (gen / "manifest.json").write_text(json.dumps(res.manifest, indent=2), encoding="utf-8")
+              return d.name
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              for name in pool.map(_build, dirs):
+                  print(f"  OK: {name}", flush=True)
+          PY
+
+      - name: Build WebAssembly effects, pixel-art icons, and Studio docs
+        env:
+          FAUST2ZD2_EFFECTS_DIR: ${{ github.workspace }}/effects
+        run: |
+          cd faust2zd2-sdk
+          python web/build_wasm.py
+          python web/build_studio_docs.py
+
+      - name: Stage static site artifact
+        run: |
+          mkdir -p _site
+          cp faust2zd2-sdk/web/index.html faust2zd2-sdk/web/app.js faust2zd2-sdk/web/styles.css faust2zd2-sdk/web/worklet-processor.js _site/
+          cp faust2zd2-sdk/web/studio.html faust2zd2-sdk/web/studio.js faust2zd2-sdk/web/studio.css faust2zd2-sdk/web/webmidi.js _site/
+          cp faust2zd2-sdk/web/reference.html faust2zd2-sdk/web/reference.js _site/
+          cp faust2zd2-sdk/web/llms.txt faust2zd2-sdk/web/llms-full.txt _site/
+          cp -r faust2zd2-sdk/web/js _site/js
+          cp -r faust2zd2-sdk/web/studio _site/studio
+          cp -r faust2zd2-sdk/web/vendor _site/vendor
+          cp -r faust2zd2-sdk/web/dist _site/dist
+          touch _site/.nojekyll
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,10 @@
+effects/*/gen/
+effects/*/build/
+effects/*/__pycache__/
+__pycache__/
+*.pyc
+out/
+build/
+_site/
+.build-cache/
+*.vst3/
