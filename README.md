@@ -1,6 +1,6 @@
 # HvervEffects
 
-`HvervEffects` is the canonical source repository for the 60 Hverv Faust DSP effects. It builds two targets:
+`HvervEffects` is the source repository for my DSP effects. It builds two targets:
 - Native VST3 plugins for macOS (Universal `arm64` + `x86_64`) and Windows (`x64`).
 - Zoom MS Plus pedal modules (`.ZD2`) and a browser WebAssembly Auditioner & Studio ([live preview](https://nealstewart.github.io/hverv_effects/)).
 
