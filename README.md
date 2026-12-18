@@ -2,7 +2,7 @@
 
 `HvervEffects` is the canonical source repository for the 60 Hverv Faust DSP effects. It builds two targets:
 - Native VST3 plugins for macOS (Universal `arm64` + `x86_64`) and Windows (`x64`).
-- Zoom MS Plus pedal modules (`.ZD2`) and a browser WebAssembly Studio.
+- Zoom MS Plus pedal modules (`.ZD2`) and a browser WebAssembly Auditioner & Studio ([live preview](https://nealstewart.github.io/hverv_effects/)).
 
 Read [`effects.md`](effects.md) for the complete effect list.
 
@@ -82,3 +82,27 @@ This repository stores only effect sources (`effects/<slug>/*.dsp`, `helpers.*`,
    # Build the GitHub Pages WebAssembly site into ./_site
    pixi run build-pages
    ```
+
+---
+
+## Testing and Hardware Verification
+
+### Automated Offline Checks
+
+Run these Pixi tasks to verify effects on your computer without a connected pedal:
+
+- `pixi run check-audio [slugs...]`: Compiles C kernels with Zig and checks that audio output is finite, bounded within `[-8, 8]`, non-silent, and different from the dry input.
+- `pixi run check-aliasing [slugs...]`: Compares 1x output against an 8x oversampled chirp reference and measures 1x-vs-2x sample-rate drift.
+- `pixi run check-calibrate [--guitar|--electronic] [slugs...]`: Measures THD, gain staging, EQ response, and aliasing for guitar and 808+909+303 input profiles.
+- `pixi run check-benchmark [slugs...]`: Runs TI C674x VLIW cycle, memory-hierarchy, and gain-staging benchmarks.
+- `pixi run check-zd2 [slugs...]`: Checks `.ZD2` CRC32, round-trip serialization, container limits, stock catalog collisions, `.ZIC` icons, and `REPORT.md`.
+
+### Physical Hardware Verification (`60/60 PASS`)
+
+All 60 effects were verified on a physical **Zoom MS-70CDR+** (firmware `1.20`). Each effect passed three gates:
+
+1. **Offline safety and container checks:** `check-zd2`, stock ID/filename collision checks, container envelope invariants, `.ZIC` structure, and per-effect ELF size limits.
+2. **Readback-verified install:** Uploaded with Autosave OFF, verified byte-for-byte on readback for `.ZD2` and `.ZIC`, and validated with `flst_check` before writing `FLST_SEQ.ZT2`.
+3. **Volatile scratch-patch SysEx and stereo audio loopback QA:** Loaded into an unsaved `EMPTY` patch slot via SysEx, swept across all mode selectors and continuous knobs, and tested through full-duplex stereo audio loopback on a Zoom LiveTrak L6 (harmonic chord sweeps, transient drum bursts, and bypass checks).
+
+Read [`docs/hardware-testing-checklist.md`](docs/hardware-testing-checklist.md) for the complete per-effect verification log (`Source SHA` and `ZD2 SHA`).
