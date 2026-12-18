@@ -29,14 +29,31 @@ Grab the latest prebuilt `.vst3.zip` from [**GitHub Releases**](https://github.c
 - **[`nealstewart/faust2zd2`](https://github.com/nealstewart/faust2zd2):** Shared `pedal.lib` SDK, Zoom MS Plus C674x `.ZD2` compiler, and WebAssembly Auditioner / Studio engine.
 - **[`nealstewart/faust2zd22vst`](https://github.com/nealstewart/faust2zd22vst):** Standalone `faust2zd22vst3` CLI that compiles all 60 effects into `HvervEffects.vst3`.
 
-### Local Builds
+### Local Builds (via Pixi or pip)
+
+This repo includes [`pixi.toml`](pixi.toml) and [`pyproject.toml`](pyproject.toml) as a working example of installing both `faust2zd2` and `faust2zd22vst` directly from GitHub to build and install effects:
 
 ```bash
-# Build HvervEffects.vst3 locally (from sibling faust2zd22vst + faust2zd2 checkouts):
-python -m faust2zd22vst3 ./effects ./out \
-  -I ../zoom-faust-fx/faust2zd2/lib \
-  --name "HvervEffects" --manufacturer "Hverv"
+# Install both toolchains in one step (Pixi):
+pixi install
 
-# Run faust2zd2 Studio / Web Auditioner against this repo's effects:
-FAUST2ZD2_EFFECTS_DIR=./effects python -m faust2zd2.cli web studio
+# Build a single Zoom MS Plus .ZD2 effect & install it onto a connected pedal:
+pixi run build-zd2 90ssamp
+pixi run install-pedal 90ssamp
+
+# Launch the faust2zd2 WebAssembly Studio against ./effects:
+pixi run studio
+
+# Build & install HvervEffects.vst3 locally:
+pixi run build-vst3
+pixi run install-vst3
+```
+
+Or with standard `pip` / `venv`:
+
+```bash
+python -m venv .venv && source .venv/bin/activate   # (.venv\Scripts\activate on Windows)
+pip install -e .
+FAUST2ZD2_EFFECTS_DIR=./effects faust2zd2 build zd2 90ssamp
+FAUST2ZD2_EFFECTS_DIR=./effects faust2zd2 pedal install 90ssamp
 ```
