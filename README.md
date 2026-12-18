@@ -31,7 +31,7 @@ Grab the latest prebuilt `.vst3.zip` from [**GitHub Releases**](https://github.c
 
 ### Local Builds (via Pixi or pip)
 
-This repo includes [`pixi.toml`](pixi.toml) and [`pyproject.toml`](pyproject.toml) as a working example of installing both `faust2zd2` and `faust2zd22vst` directly from GitHub to build and install effects:
+This repo defines its entire build environment and tasks in [`pyproject.toml`](pyproject.toml) (used both locally via Pixi and directly by GitHub Actions — installing `faust2zd2` automatically brings in `tree-sitter`, `Pillow`, and all SDK libraries):
 
 ```bash
 # Install both toolchains in one step (Pixi):

@@ -1,3 +1,4 @@
+.pixi/
 effects/*/gen/
 effects/*/build/
 effects/*/__pycache__/

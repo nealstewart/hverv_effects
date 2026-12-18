@@ -1,9 +1,42 @@
 [project]
 name = "hverv-effects"
 version = "1.2.0"
-description = "Canonical 60-effect Hverv Faust DSP collection for Zoom MS Plus (.ZD2) and native VST3 (HvervEffects.vst3)."
+description = "Canonical 60-effect Hverv Faust DSP collection for Zoom MS Plus (.ZD2), WebAssembly Studio, and native VST3 (HvervEffects.vst3)."
 requires-python = ">=3.12"
 dependencies = [
     "faust2zd2 @ git+https://github.com/nealstewart/faust2zd2.git",
-    "faust2zd22vst @ git+https://github.com/nealstewart/faust2zd22vst.git",
 ]
+
+[tool.pixi.workspace]
+name = "hverv_effects"
+channels = ["conda-forge"]
+platforms = ["win-64", "osx-arm64", "osx-64", "linux-64"]
+
+[tool.pixi.dependencies]
+python = ">=3.12,<3.13"
+cmake = ">=3.25"
+ninja = ">=1.11"
+
+[tool.pixi.pypi-dependencies]
+# Installs faust2zd2 and all of its dependencies (tree-sitter, tree-sitter-c, Pillow, mido, etc.)
+faust2zd2 = { git = "https://github.com/nealstewart/faust2zd2.git" }
+
+[tool.pixi.activation.env]
+FAUST2ZD2_EFFECTS_DIR = "effects"
+
+[tool.pixi.tasks]
+# --- Zoom MS Plus (.ZD2) & WebAssembly Studio via faust2zd2 ---
+build-zd2 = "faust2zd2 build zd2"
+build-zd2-all = "faust2zd2 build zd2 --all"
+install-pedal = "faust2zd2 pedal install"
+pedal-ports = "faust2zd2 pedal ports"
+studio = "faust2zd2 web studio"
+
+# --- Kernel & GitHub Pages Web Auditioner / Studio build ---
+build-kernels = "python -u scripts/build_tasks.py kernels"
+build-pages = "python -u scripts/build_tasks.py pages --out _site"
+
+# --- Native VST3 (HvervEffects.vst3) via faust2zd22vst ---
+build-vst3 = "python -u scripts/build_tasks.py vst3"
+install-vst3 = "python -u scripts/build_tasks.py vst3 --install"
+package-vst3 = "python -u scripts/build_tasks.py vst3 --package"

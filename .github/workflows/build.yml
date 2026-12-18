@@ -10,10 +10,6 @@ on:
         description: "Branch, tag, or commit of nealstewart/faust2zd22vst"
         required: false
         default: "main"
-      sdk_ref:
-        description: "Branch, tag, or commit of nealstewart/faust2zd2 (for pedal.lib)"
-        required: false
-        default: "main"
       version:
         description: "Plugin semantic version"
         required: false
@@ -33,15 +29,8 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Checkout hverv_effects (canonical effects source)
+      - name: Checkout hverv_effects
         uses: actions/checkout@v4
-
-      - name: Checkout faust2zd2 SDK (for pedal.lib)
-        uses: actions/checkout@v4
-        with:
-          repository: nealstewart/faust2zd2
-          ref: ${{ inputs.sdk_ref || 'main' }}
-          path: faust2zd2-sdk
 
       - name: Checkout faust2zd22vst builder
         uses: actions/checkout@v4
@@ -50,10 +39,11 @@ jobs:
           ref: ${{ inputs.builder_ref || 'main' }}
           path: builder
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Setup Pixi environment (from pyproject.toml)
+        uses: prefix-dev/setup-pixi@v0.8.1
         with:
-          python-version: "3.12"
+          pixi-version: latest
+          cache: true
 
       - name: Cache JUCE source
         uses: actions/cache@v4
@@ -61,10 +51,9 @@ jobs:
           path: builder/.build-cache/juce-src
           key: juce-8.0.6-${{ runner.os }}
 
-      - name: Install Faust & Ninja (macOS)
+      - name: Install Faust (macOS)
         if: runner.os == 'macOS'
-        run: |
-          brew install faust ninja
+        run: brew install faust
 
       - name: Install Faust (Windows)
         if: runner.os == 'Windows'
@@ -73,39 +62,11 @@ jobs:
           $url = "https://github.com/grame-cncm/faust/releases/download/2.95.5/Faust-2.95.5-win64.exe"
           Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\Faust-win64.exe"
           Start-Process -FilePath "$env:TEMP\Faust-win64.exe" -ArgumentList "/S" -Wait
-          & "C:\Program Files\Faust\bin\faust.exe" --version
 
-      - name: Build HvervEffects VST3 (macOS Universal arm64 + x86_64)
-        if: runner.os == 'macOS'
+      - name: Build & package HvervEffects VST3
         env:
           PLUGIN_VERSION: ${{ inputs.version || '1.2.0' }}
-        run: |
-          cd builder
-          python3 -u -m faust2zd22vst3 "../effects" "../out" \
-            -I "../faust2zd2-sdk/faust2zd2/lib" \
-            --name "HvervEffects" \
-            --manufacturer "Hverv" \
-            --version "${PLUGIN_VERSION}" \
-            --osx-arch "arm64;x86_64" \
-            --osx-deployment-target "11.0"
-          cd ..
-          codesign --force --deep --sign - "./out/HvervEffects.vst3"
-          ditto -c -k --keepParent "./out/HvervEffects.vst3" "./out/HvervEffects-macOS-Universal.vst3.zip"
-
-      - name: Build HvervEffects VST3 (Windows x64)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          PLUGIN_VERSION: ${{ inputs.version || '1.2.0' }}
-        run: |
-          Push-Location builder
-          python -u -m faust2zd22vst3 "..\effects" "..\out" `
-            -I "..\faust2zd2-sdk\faust2zd2\lib" `
-            --name "HvervEffects" `
-            --manufacturer "Hverv" `
-            --version "$env:PLUGIN_VERSION"
-          Pop-Location
-          Compress-Archive -Path ".\out\HvervEffects.vst3" -DestinationPath ".\out\HvervEffects-Windows-x64.vst3.zip" -Force
+        run: pixi run package-vst3
 
       - name: Upload VST3 artifact
         uses: actions/upload-artifact@v4
