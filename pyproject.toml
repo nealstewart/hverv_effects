@@ -16,6 +16,7 @@ platforms = ["win-64", "osx-arm64", "osx-64", "linux-64"]
 python = ">=3.12,<3.13"
 cmake = ">=3.25"
 ninja = ">=1.11"
+zig = ">=0.14"
 
 [tool.pixi.pypi-dependencies]
 # Installs faust2zd2 and all of its dependencies (tree-sitter, tree-sitter-c, Pillow, mido, etc.)
@@ -30,7 +31,16 @@ build-zd2 = "faust2zd2 build zd2"
 build-zd2-all = "faust2zd2 build zd2 --all"
 install-pedal = "faust2zd2 pedal install"
 pedal-ports = "faust2zd2 pedal ports"
+backup-pedal = "faust2zd2 pedal backup --out backup"
+selftest-pedal = "faust2zd2 pedal selftest"
 studio = "faust2zd2 web studio"
+
+# --- Effect verification & testing via faust2zd2 ---
+check-audio = "faust2zd2 check audio"
+check-aliasing = "faust2zd2 check aliasing"
+check-benchmark = "faust2zd2 check benchmark"
+check-calibrate = "faust2zd2 check calibrate"
+check-zd2 = "faust2zd2 check zd2"
 
 # --- Kernel & GitHub Pages Web Auditioner / Studio build ---
 build-kernels = "python -u scripts/build_tasks.py kernels"

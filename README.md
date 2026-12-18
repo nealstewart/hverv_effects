@@ -57,8 +57,20 @@ This repository stores only effect sources (`effects/<slug>/*.dsp`, `helpers.*`,
 3. Run the task you need:
    ```bash
    # Build one Zoom .ZD2 effect and upload it to a connected pedal
+   # (Hardware .ZD2 builds require ZOOM_TI_CGT and STOMPHACKS_DIR)
    pixi run build-zd2 90ssamp
    pixi run install-pedal 90ssamp
+
+   # Back up the connected pedal or run the offline installer self-test
+   pixi run backup-pedal
+   pixi run selftest-pedal
+
+   # Verify native audio, aliasing, calibration, benchmarks, or built .ZD2 files
+   pixi run check-audio 90ssamp amnesiadly
+   pixi run check-aliasing 90ssamp
+   pixi run check-calibrate --guitar 90ssamp
+   pixi run check-benchmark 90ssamp
+   pixi run check-zd2 90ssamp
 
    # Start the faust2zd2 WebAssembly Studio for ./effects
    pixi run studio
