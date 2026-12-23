@@ -34,6 +34,19 @@ class TestSvfFlt(unittest.TestCase):
             f"Diode HP fails to high-pass: 100 Hz={low_db:.2f} dB, 6 kHz={high_db:.2f} dB",
         )
 
+    def test_wasp_and_shermn_do_not_dc_latch_at_low_cutoff(self) -> None:
+        """WASP and SHERMN LP/BP must not DC-latch into silence at low cutoff frequencies."""
+        for ftype in ("WASP", "SHERMN"):
+            for mode in ("LP", "BP"):
+                # Freq=2 (~318 Hz): previously DC-latched to silence due to non-passive aclip
+                params = {"Type": ftype, "Mode": mode, "Freq": 2, "Res": 35, "Drive": 30, "Level": 80}
+                gain_db = measure_tone_gain_db("svfflt", params, 318.0, amp=0.1)
+                self.assertGreater(
+                    gain_db,
+                    -20.0,
+                    f"{ftype} {mode} at 318 Hz latched/silent: gain={gain_db:.2f} dB",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

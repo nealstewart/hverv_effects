@@ -32,8 +32,8 @@ pd_decim4_butter(c0, c1, c2, c3) =
 pd_bbd_attack_st(amt, xL, xR) = yL, yR
     with {
         peak     = max(abs(xL), abs(xR));
-        env_fast = pd_ema(0.045, peak);       // ~0.5 ms transient detector
-        env_slow = pd_ema(0.00055, env_fast); // ~41 ms body/sustain baseline
+        env_fast = pd_ema(1.0 - exp(-1000.0 / (0.50 * ma.SR)), peak);       // ~0.5 ms transient detector
+        env_slow = pd_ema(1.0 - exp(-1000.0 / (41.2 * ma.SR)), env_fast);   // ~41 ms body/sustain baseline
         crest    = max(0.0, env_fast - env_slow);
         att_gain = 1.0 - amt * min(0.88, crest * 8.0);
         apL      = pd_allpass1(0.58, xL);

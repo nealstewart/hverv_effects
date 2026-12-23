@@ -40,7 +40,7 @@ import("hverv.lib");
 mode_sel = hslider("Mode[1][values:ECHO|PING|TAPE|TAPE M|DARK|DARK M|MONO][tooltip:Echo topology (ECHO = PS1 stereo, PING = ping-pong, TAPE = multi-head stereo, TAPE M = mono-folded multi-head, DARK = deep BBD stereo, DARK M = mono-folded BBD, MONO = centered single-tap mono).]", 0, 0, 6, 1);
 time_click = hslider("Time[2][time_sync:20..700][tooltip:Delay time: 20..700 ms (clicks 0..680), then 1/16..1/4. synced to pedal BPM.]", 300, 0, 687, 1);
 fdbk_knob = hslider("Fdbk[3][tooltip:Repeat feedback (0..95%; saturates safely into warm self-oscillation near max).]", 52, 0, 95, 1)*0.01:si.smoo;
-tone_knob = hslider("Tone[4][tooltip:SPU vIIR / BBD clock darkening on repeats (0 = bright 8.5 kHz SPU, 100 = dark 1.2 kHz BBD).]", 48, 0, 100, 1)*0.01:si.smoo;
+tone_raw = hslider("Tone[4][tooltip:SPU vIIR / BBD clock darkening on repeats (0 = bright 8.5 kHz SPU, 100 = dark 1.2 kHz BBD).]", 48, 0, 100, 1)*0.01;
 mod_knob = hslider("Mod[5][tooltip:BBD clock warble / chorus modulation depth on repeats (0..100%).]", 25, 0, 100, 1)*0.01:si.smoo;
 grit_knob = hslider("Grit[6][tooltip:PS1 SPU 16-bit RAM saturation and progressive lo-fi repeat grit (0..100%).]", 35, 0, 100, 1)*0.01:si.smoo;
 attack_knob = hslider("Attack[7][tooltip:BBD-style transient softening on echo repeats (0 = crisp digital attack, 100 = soft compander clamp & smear).]", 0, 0, 100, 1)*0.01:si.smoo;
@@ -70,12 +70,13 @@ is_mono_mh = (mode_i==3)|(mode_i==5);
 is_mono_single = (mode_i==6);
 
 // ---- 2. Block-Rate Coefficients ----
-base_smps = aa.clip(pd_ms2samp(10.0), pd_ms2samp(700.0), pd_ms2samp(time_ms)):si.smooth(0.9995);
-// vIIR 1-pole damping coefficient: 0.86 (bright SPU) -> 0.14 (dark MN3005 BBD)
-tone_eff = aa.clip(0.0, 1.0, tone_knob+dark_bias);
-v_iir = max(0.12, 0.86-tone_eff*0.72);
-// BBD modulation depth in samples (up to ~175 samples = ~4.0 ms)
-mod_smps = mod_knob*mod_knob*175.0;
+base_smps = aa.clip(pd_ms2samp(10.0), pd_ms2samp(700.0), pd_ms2samp(time_ms)):si.smooth(ba.tau2pole(0.045));
+// vIIR 1-pole damping coefficient (SR-invariant; 0.86 bright SPU -> 0.14 dark MN3005 BBD @ 44.1 kHz)
+tone_eff = aa.clip(0.0, 1.0, tone_raw+dark_bias);
+v_iir44 = max(0.12, 0.86-tone_eff*0.72);
+v_iir = (1.0-exp(log(1.0-v_iir44)*(44100.0/ma.SR))):si.smoo;
+// BBD modulation depth in samples (up to ~4.0 ms)
+mod_smps = mod_knob*mod_knob*pd_ms2samp(3.968);
 // Feedback drive & progressive grit parameters (calibrated for -18 dBFS Zoom pedal bus)
 fb_gain = fdbk_knob*0.98;
 sat_drive = 1.0+grit_knob*(6.5+10.5*grit_knob);

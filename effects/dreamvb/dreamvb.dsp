@@ -42,7 +42,7 @@ decay_knob = hslider("Decay[2][tooltip:Tail length (50..85 = 2..8s Hall/Bloom sw
 pred_ms = hslider("PreDly[3][unit:ms][tooltip:Pre-delay before the MidiVerb II engine (0..90 ms; 10..40 ms preserves synth/808 attack).]", 18, 0, 90, 1):si.smoo;
 mod_raw = hslider("Mod[4][tooltip:Tank shimmer depth in HALL/BLOOM/GATE; sweeps Bank 6 Light (20) -> Deep (70) -> Fast (100) in CHOR.]", 35, 0, 100, 1)*0.01;
 mod_knob = mod_raw:si.smoo;
-tone_knob = hslider("Tone[5][tooltip:Keith Barr bandwidth & damping (0 = crisp 15 kHz metallic, 45 = classic MV2, 100 = dark 4.2 kHz underwater).]", 45, 0, 100, 1)*0.01:si.smoo;
+tone_raw = hslider("Tone[5][tooltip:Keith Barr bandwidth & damping (0 = crisp 15 kHz metallic, 45 = classic MV2, 100 = dark 4.2 kHz underwater).]", 45, 0, 100, 1)*0.01;
 mix_knob = hslider("Mix[6][tooltip:Dry/Wet blend (0 = dry, 45 = balanced wash, 65 = shoegaze Bloom, 100 = 100% wet).]", 45, 0, 100, 1);
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 
@@ -79,8 +79,13 @@ dC2R = sel4(mode_sel, 2221.0, 2633.0, 1093.0, 1693.0);
 
 // ---- 2. Sweet-Spot Block-Rate Damping, Modulation & Mix Coefficients ----
 // 15 kHz MidiVerb II bandwidth LPF: 0 -> 0.86 (~15 kHz), 45 -> 0.62 (classic MV2), 100 -> 0.24 (~4.2 kHz dark)
-bw_alpha = max(0.24, 0.86-tone_knob*(0.48+0.14*tone_knob));
-tank_iir = max(0.22, 0.88-tone_knob*0.62);
+sr_scale = ma.SR/44100.0;
+bw_a44 = max(0.24, 0.86-tone_raw*(0.48+0.14*tone_raw));
+tank_iir44 = max(0.22, 0.88-tone_raw*0.62);
+bw_alpha = (1.0-exp(log(1.0-bw_a44)*(44100.0/ma.SR))):si.smoo;
+tank_iir = (1.0-exp(log(1.0-tank_iir44)*(44100.0/ma.SR))):si.smoo;
+in_lp_a = 1.0-exp(-2.0*ma.PI*12860.0/ma.SR);
+dc_blk_a = 1.0-exp(-2.0*ma.PI*42.0/ma.SR);
 pre_samp = aa.clip(1.0, pd_ms2samp(90.0), pd_ms2samp(pred_ms));
 
 // Early-cluster tap spread (stretches Bloom swell / Gate burst smoothly with Decay)
@@ -94,10 +99,10 @@ lfo_c = pd_osccos(lfo_rate);
 
 // Quadratic shimmer taper keeps 15..60 pitch-stable in HALL/BLOOM; sweeps Bank 6 Light -> Deep in CHOR
 mod_sq = mod_knob*(0.45+0.55*mod_knob);
-tank_mod = mod_sq*16.0;
-chor_exc = 16.0+mod_sq*170.0;
-chor_dL = aa.clip(24.0, pd_ms2samp(22.0), 285.0+chor_exc*lfo_s);
-chor_dR = aa.clip(24.0, pd_ms2samp(22.0), 340.0-chor_exc*lfo_c);
+tank_mod = mod_sq*16.0*sr_scale;
+chor_exc = (16.0+mod_sq*170.0)*sr_scale;
+chor_dL = aa.clip(24.0*sr_scale, pd_ms2samp(22.0), 285.0*sr_scale+chor_exc*lfo_s);
+chor_dR = aa.clip(24.0*sr_scale, pd_ms2samp(22.0), 340.0*sr_scale-chor_exc*lfo_c);
 
 // Quarter-sine equal-power dry/wet blend (hoisted ahead of si.smoo)
 mix_rad = mix_knob*0.01*(ma.PI*0.5);
@@ -105,37 +110,37 @@ dry_gain = cos(mix_rad):si.smoo;
 wet_gain = sin(mix_rad):si.smoo;
 
 // ---- 3. 15 kHz Keith Barr Input Conditioning & Schroeder Allpass Diffusers ----
-mv2_in(x) = pd_sat16(pd_ema(bw_alpha, pd_ema(0.84, fi.highpass(1, 95.0, x))));
-mv2_apf(d, g, x) = pd_apf_n(1024, d, 0.0-g, pd_sat16(x));
+mv2_in(x) = pd_sat16(pd_ema(bw_alpha, pd_ema(in_lp_a, fi.highpass(1, 95.0, x))));
+mv2_apf(d, g, x) = pd_apf_n(1024, d*sr_scale, 0.0-g, pd_sat16(x));
 
 // 4-tap early reflection / Bloom / Gate cluster (shares one 4096-float buffer per channel)
-er_cluster_l(x) = (er_w1*pd_delay_n(4096, max(16.0, 317.0*er_scale), x)+er_w2*pd_delay_n(4096, max(16.0, 733.0*er_scale), x)+er_w3*pd_delay_n(4096, max(16.0, 1289.0*er_scale), x)+er_w4*pd_delay_n(4096, max(16.0, 1997.0*er_scale), x))*0.52;
+er_cluster_l(x) = (er_w1*pd_delay_n(4096, max(16.0*sr_scale, 317.0*er_scale*sr_scale), x)+er_w2*pd_delay_n(4096, max(16.0*sr_scale, 733.0*er_scale*sr_scale), x)+er_w3*pd_delay_n(4096, max(16.0*sr_scale, 1289.0*er_scale*sr_scale), x)+er_w4*pd_delay_n(4096, max(16.0*sr_scale, 1997.0*er_scale*sr_scale), x))*0.52;
 
-er_cluster_r(x) = (er_w1*pd_delay_n(4096, max(16.0, 353.0*er_scale), x)+er_w2*pd_delay_n(4096, max(16.0, 787.0*er_scale), x)+er_w3*pd_delay_n(4096, max(16.0, 1361.0*er_scale), x)+er_w4*pd_delay_n(4096, max(16.0, 2083.0*er_scale), x))*0.52;
+er_cluster_r(x) = (er_w1*pd_delay_n(4096, max(16.0*sr_scale, 353.0*er_scale*sr_scale), x)+er_w2*pd_delay_n(4096, max(16.0*sr_scale, 787.0*er_scale*sr_scale), x)+er_w3*pd_delay_n(4096, max(16.0*sr_scale, 1361.0*er_scale*sr_scale), x)+er_w4*pd_delay_n(4096, max(16.0*sr_scale, 2083.0*er_scale*sr_scale), x))*0.52;
 
 // ---- 4. Stereo Keith Barr Tank (2 Modulated Cross-Coupled Branches per Channel) ----
 mv2_tank_l_step(lin, rin, w0, w1) = nw0, nw1, sumL
     with {
-        c1L = pd_fdelay1_n(4096, max(32.0, dC1L+tank_mod*lfo_s), w0);
-        c2L = pd_delay(dC2L, w1);
+        c1L = pd_fdelay1_n(4096, max(32.0*sr_scale, dC1L*sr_scale+tank_mod*lfo_s), w0);
+        c2L = pd_delay(dC2L*sr_scale, w1);
         iir1 = pd_ema(tank_iir, lin+tank_fb*c1L);
         iir2 = pd_ema(tank_iir, rin-tank_fb*0.92*c2L);
         nw0 = pd_sat16(iir1);
         nw1 = pd_sat16(iir2);
         rawL = 0.62*c1L+0.50*c2L;
-        sumL = rawL-pd_ema(0.006, rawL);
+        sumL = rawL-pd_ema(dc_blk_a, rawL);
     };
 
 mv2_tank_r_step(rin, lin, w2, w3) = nw2, nw3, sumR
     with {
-        c1R = pd_fdelay1_n(4096, max(32.0, dC1R-tank_mod*lfo_c), w2);
-        c2R = pd_delay(dC2R, w3);
+        c1R = pd_fdelay1_n(4096, max(32.0*sr_scale, dC1R*sr_scale-tank_mod*lfo_c), w2);
+        c2R = pd_delay(dC2R*sr_scale, w3);
         iir1 = pd_ema(tank_iir, rin+tank_fb*c1R);
         iir2 = pd_ema(tank_iir, lin-tank_fb*0.92*c2R);
         nw2 = pd_sat16(iir1);
         nw3 = pd_sat16(iir2);
         rawR = 0.62*c1R+0.50*c2R;
-        sumR = rawR-pd_ema(0.006, rawR);
+        sumR = rawR-pd_ema(dc_blk_a, rawR);
     };
 
 mv2_tank_l(lin, rin) = (mv2_tank_l_step(lin, rin)~(_, _)):!, !, _;

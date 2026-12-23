@@ -55,7 +55,9 @@ drv_gain = drv_g_raw:si.smoo;
 post_trim = (1.0/(1.0+0.62*(drv_g_raw-1.0))):si.smoo;
 
 // ---- Stereo Orchestration ----
-flt_ch(ch, x) = y:*(post_trim):fi.dcblocker:pd_soft_clip:*(level_knob)
+dc_blk_a = 1.0-exp(-2.0*ma.PI*15.0/ma.SR);
+dc_blk(x) = x-pd_ema(dc_blk_a, x);
+flt_ch(ch, x) = y:*(post_trim):dc_blk:pd_soft_clip:*(level_knob)
     with {
         xh = fi.highpass(1, 30.0, x)*drv_gain;
         xm = 0.5*(xh'+xh);

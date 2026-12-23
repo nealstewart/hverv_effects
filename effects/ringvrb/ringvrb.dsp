@@ -36,7 +36,7 @@ import("helpers.lib");
 mode_sel = hslider("Mode[1][values:ROOM|HALL|CATH|GLSS|CAVE][tooltip:Sega Saturn SCSP reverb space (Room, Hall, Cathedral, Glass, Cave).]", 1, 0, 4, 1);
 decay_knob = hslider("Decay[2][tooltip:SCSP FDN reverb decay time (0..100).]", 68, 0, 100, 1)*0.01:si.smoo;
 pred_ms = hslider("PreD[3][unit:ms][tooltip:Pre-delay before the SCSP reverb tank (0..85 ms).]", 18, 0, 85, 1):si.smoo;
-damp_knob = hslider("Damp[4][tooltip:High-frequency absorption inside the SCSP feedback matrix (0 = bright, 100 = dark).]", 42, 0, 100, 1)*0.01:si.smoo;
+damp_raw = hslider("Damp[4][tooltip:High-frequency absorption inside the SCSP feedback matrix (0 = bright, 100 = dark).]", 42, 0, 100, 1)*0.01;
 pack_knob = hslider("Pack[5][tooltip:SCSP PACK/UNPACK floating-point delay RAM quantization grit (0 = clean 24-bit, 50 = authentic 11-bit mantissa, 100 = crushed 6-bit).]", 50, 0, 100, 1)*0.01:si.smoo;
 mix_knob = hslider("Mix[6][tooltip:Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).]", 45, 0, 100, 1)*0.01;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity gain).]", 80, 0, 100, 1):si.smoo;
@@ -64,12 +64,15 @@ damp_min = sel5(mode_sel, 0.22, 0.20, 0.16, 0.34, 0.12);
 fb_ceil = sel5(mode_sel, 0.88, 0.94, 0.975, 0.96, 0.93);
 
 // ---- 2. Block-Rate Tank Coefficients ----
+sr_scale = ma.SR/44100.0;
 d_inv = 1.0-decay_knob;
 fb_gain = min(fb_ceil, 0.42+(fb_ceil-0.42)*(1.0-d_inv*d_inv));
 // Orthogonal 2x2 Hadamard normalization = 0.70710678
 h_fb = fb_gain*0.70710678;
-// 1-pole LP damping coefficient inside the FDN loop
-damp_a = max(damp_min, 0.92-damp_knob*(0.92-damp_min));
+// 1-pole LP damping coefficient inside the FDN loop (SR-invariant)
+damp_a44 = max(damp_min, 0.92-damp_raw*(0.92-damp_min));
+damp_a = (1.0-exp(log(1.0-damp_a44)*(44100.0/ma.SR))):si.smoo;
+dc_blk_a = 1.0-exp(-2.0*ma.PI*35.0/ma.SR);
 pre_samp = pd_ms2samp(pred_ms);
 dry_g = min(1.0, 2.0*(1.0-mix_knob)):si.smoo;
 wet_g = min(1.0, 2.0*mix_knob):si.smoo;
@@ -84,15 +87,15 @@ inv_pack_steps = ba.if(pack_steps<1.0, 0.0, 1.0/pack_steps);
 scsp_pack(x) = pd_scsp_pack(x, pack_steps, inv_pack_steps);
 
 // Gentle SCSP chorus/shimmer LFO modulation for the FDN read taps
-lfo1 = pd_osc(0.43)*5.5;
-lfo2 = pd_osc(0.61)*5.5;
+lfo1 = pd_osc(0.43)*5.5*sr_scale;
+lfo2 = pd_osc(0.61)*5.5*sr_scale;
 
 // ---- 3. Stereo Orthogonal Hadamard FDN Tanks in External SDRAM ----
 // 4 x 4096-sample SDRAM ring buffers (~65 KB) + pre-delay + all-pass diffusers
 scsp_fdn_l_step(inL, inR, w0, w1) = nw0, nw1, outL
     with {
-        t0 = pd_fdelay1(dF0+lfo1, w0);
-        t1 = pd_fdelay1(dF2-lfo1, w1);
+        t0 = pd_fdelay1(dF0*sr_scale+lfo1, w0);
+        t1 = pd_fdelay1(dF2*sr_scale-lfo1, w1);
 
         // 2x2 unitary Hadamard feedback rotation + SCSP PACK/UNPACK quantization
         m0 = t0+t1;
@@ -101,13 +104,13 @@ scsp_fdn_l_step(inL, inR, w0, w1) = nw0, nw1, outL
         nw1 = pd_sat16(scsp_pack(pd_ema(damp_a, inR+h_fb*m1)));
 
         rawL = 0.62*t0-0.52*t1;
-        outL = rawL-pd_ema(0.005, rawL);
+        outL = rawL-pd_ema(dc_blk_a, rawL);
     };
 
 scsp_fdn_r_step(inR, inL, w2, w3) = nw2, nw3, outR
     with {
-        t2 = pd_fdelay1(dF1+lfo2, w2);
-        t3 = pd_fdelay1(dF3-lfo2, w3);
+        t2 = pd_fdelay1(dF1*sr_scale+lfo2, w2);
+        t3 = pd_fdelay1(dF3*sr_scale-lfo2, w3);
 
         m2 = t2+t3;
         m3 = t2-t3;
@@ -115,7 +118,7 @@ scsp_fdn_r_step(inR, inL, w2, w3) = nw2, nw3, outR
         nw3 = pd_sat16(scsp_pack(pd_ema(damp_a, inL+h_fb*m3)));
 
         rawR = 0.62*t2+0.52*t3;
-        outR = rawR-pd_ema(0.005, rawR);
+        outR = rawR-pd_ema(dc_blk_a, rawR);
     };
 
 scsp_tank_l(inL, inR) = (scsp_fdn_l_step(inL, inR)~(_, _)):!, !, _;
@@ -129,8 +132,8 @@ process(xL, xR) = (xL*dry_g+pd_soft_clip(wetL*1.15)*wet_g)*level_knob, (xR*dry_g
         preR = pd_delay(pre_samp, xR);
 
         // Input Schroeder all-pass diffusion (2 x 1024 samples)
-        difL = pd_apf_n(1024, dApL, 0.0-ap_gain, preL*0.58);
-        difR = pd_apf_n(1024, dApR, 0.0-ap_gain, preR*0.58);
+        difL = pd_apf_n(1024, dApL*sr_scale, 0.0-ap_gain, preL*0.58);
+        difR = pd_apf_n(1024, dApR*sr_scale, 0.0-ap_gain, preR*0.58);
 
         wetL = scsp_tank_l(difL, difR);
         wetR = scsp_tank_r(difR, difL);

@@ -50,12 +50,12 @@ mat_main = sel3(mode_sel, 0.70, 0.80, 1.00);
 mat_cross = sel3(mode_sel, 0.30, 0.20, 0.00);
 
 // ---- 2. Hardware-Calibrated Block-Rate Coefficients ----
-// Base voice delay (5..24 ms -> 220..1058 samples)
+// Base voice delay (5..24 ms)
 d_taper = delay_knob*(0.78+0.22*delay_knob);
-base_smps = (220.0+d_taper*838.0)*sprd_mul;
+base_smps = pd_ms2samp((4.9887+d_taper*19.0023)*sprd_mul);
 
-// Exact SPX90 #15 depth spec: 100% = +-4.0 ms (+-176.4 smp), 50% = +-2.0 ms (+-88.2 smp)
-mod_smps = depth_knob*(0.68+0.32*depth_knob)*176.4;
+// Exact SPX90 #15 depth spec: 100% = +-4.0 ms, 50% = +-2.0 ms
+mod_smps = depth_knob*(0.68+0.32*depth_knob)*pd_ms2samp(4.0);
 
 // Block-rate 2-pole SPX90 12 kHz DAC reconstruction LPF (0 -> 15.5 kHz, 40 -> 12.0 kHz, 100 -> 5.2 kHz)
 t_taper = tone_knob*(0.80+0.20*tone_knob);
@@ -72,13 +72,14 @@ lfo1 = s0;
 lfo2 = -0.5*s0+0.8660254*c0;
 lfo3 = -0.5*s0-0.8660254*c0;
 
-d1 = aa.clip(24.0, pd_ms2samp(45.0), base_smps*0.82+mod_smps*lfo1);
-d2 = aa.clip(24.0, pd_ms2samp(45.0), base_smps*1.08+mod_smps*lfo2);
-d3 = aa.clip(24.0, pd_ms2samp(45.0), base_smps*1.36+mod_smps*lfo3);
+d1 = aa.clip(pd_ms2samp(0.5442), pd_ms2samp(45.0), base_smps*0.82+mod_smps*lfo1);
+d2 = aa.clip(pd_ms2samp(0.5442), pd_ms2samp(45.0), base_smps*1.08+mod_smps*lfo2);
+d3 = aa.clip(pd_ms2samp(0.5442), pd_ms2samp(45.0), base_smps*1.36+mod_smps*lfo3);
 
 // ---- 4. Early-Digital SPX90 12 kHz Conditioning ----
 // 2-pole 160 Hz wet HPF (-19 dB @ 55 Hz) keeps sub/808 kick fundamentals solid against dry.
-rc_hpf1(x) = x-pd_ema(0.0225, x);
+hpf160_a = 1.0-exp(-2.0*ma.PI*160.0/ma.SR);
+rc_hpf1(x) = x-pd_ema(hpf160_a, x);
 rc_hpf160(x) = rc_hpf1(rc_hpf1(x));
 spx_cond(x) = fi.svf.lp(spx_fc, 0.72, rc_hpf160(x));
 

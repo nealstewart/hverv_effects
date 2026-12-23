@@ -54,16 +54,20 @@ w_pls = max(0.0, 1.0-abs(m3-2.0));
 w_met = max(0.0, m3-2.0);
 
 // ---- 1. Base Pitch Multiplier across the 4 Materials ----
+sr_ratio = ma.SR/44100.0;
+inv_sr_ratio = 44100.0/ma.SR;
 mat_freq_mul = 0.55*w_rub+2.75*w_bub+5.50*w_pls+1.25*w_met;
 base_hz = 145.0*ba.semi2ratio(pitch_tune)*mat_freq_mul;
-base_del = aa.clip(6.0, pd_ms2samp(22.0), ma.SR/base_hz);
+base_del = aa.clip(pd_ms2samp(0.136), pd_ms2samp(22.0), ma.SR/base_hz);
 
 // ---- 2. Triggered Pitch-Envelope Attack, Decay & Sweep Depth ----
-// Bubble uses the long 600 ms pitch envelope decay (pole = 0.999904) with +1.15 oct;
-// Plastic uses a ~18 ms rising chirp attack (`0.0085`) + 75 ms decay with +2.40 oct
+// Bubble uses the long 600 ms pitch envelope decay (pole = 0.999904 @ 44.1k) with +1.15 oct;
+// Plastic uses a ~18 ms rising chirp attack (`0.0085` @ 44.1k) + 75 ms decay with +2.40 oct
 // so it makes a vocal upward-then-downward "WEE-irp!" balloon/toy squeak!
-penv_att_k = 0.1800*w_rub+0.1200*w_bub+0.0085*w_pls+0.2200*w_met;
-penv_decay_pole = 0.999680*w_rub+0.999904*w_bub+0.999250*w_pls+0.998350*w_met;
+penv_att_44 = 0.1800*w_rub+0.1200*w_bub+0.0085*w_pls+0.2200*w_met;
+penv_att_k = penv_att_44/(1.0+(sr_ratio-1.0)*(1.0-0.5*penv_att_44));
+penv_decay_44 = 0.999680*w_rub+0.999904*w_bub+0.999250*w_pls+0.998350*w_met;
+penv_decay_pole = 1.0-(1.0-penv_decay_44)*inv_sr_ratio;
 mat_penv_oct = 2.40*w_rub+1.15*w_bub+2.40*w_pls+0.35*w_met;
 
 // ---- 3. Karplus-Strong Loop Feedback (Decay) ----
@@ -109,7 +113,7 @@ trig_penv_step(x, prev_env) = next_env
 
 triggered_pitch_env(x) = (trig_penv_step(x)~_);
 
-ks_delay_smps(x) = aa.clip(6.0, pd_ms2samp(22.0), base_del*mod_ratio)
+ks_delay_smps(x) = aa.clip(pd_ms2samp(0.136), pd_ms2samp(22.0), base_del*mod_ratio)
     with {
         penv_sig = triggered_pitch_env(x);
         bend = penv_sig*pitch_env*mat_penv_oct;
@@ -126,15 +130,19 @@ ks_exciter(x) = (body_exc*body_gain+crash_exc*crash_gain)*0.70
     };
 
 // ---- 2. Unified Karplus-Strong + Comb Loop ----
+dc_blk_a = 1.0-exp(-2.0*ma.PI*15.0/ma.SR);
+dc_blk(x) = x-pd_ema(dc_blk_a, x);
+
 ks_comb_step(exc, d_smps, prev_sig) = exc+fb_sig
     with {
-        ks_tap = pd_fdelay3_n(1024, d_smps, prev_sig);
-        comb_tap = pd_fdelay1_n(1024, max(3.0, d_smps*comb_ratio), prev_sig);
+        // Subtract 1 sample to compensate for Faust's implicit 1-sample `~ _` feedback delay
+        ks_tap = pd_fdelay3_n(1024, max(2.0, d_smps-1.0), prev_sig);
+        comb_tap = pd_fdelay1_n(1024, max(2.0, d_smps*comb_ratio-1.0), prev_sig);
 
         norm_g = 1.0/(1.0+abs(comb_g));
         raw_loop = (ks_tap+comb_g*comb_tap)*norm_g;
 
-        damped = fi.dcblocker(fi.lowpass(1, ks_lpf_hz, raw_loop));
+        damped = dc_blk(fi.lowpass(1, ks_lpf_hz, raw_loop));
         fb_sig = pd_soft_clip(damped)*ks_fb;
     };
 
@@ -149,7 +157,7 @@ process(xL, xR) = out_l, out_r
         loop_s = ks_synth(exc, d_smps);
 
         wet_l = pd_fdelay3_n(1024, d_smps, loop_s);
-        wet_r = pd_fdelay3_n(1024, d_smps*(1.0+0.012*w_met)+4.0, loop_s);
+        wet_r = pd_fdelay3_n(1024, d_smps*(1.0+0.012*w_met)+pd_ms2samp(0.0907), loop_s);
 
         out_l = (xL*dry_gain+wet_l*wet_gain)*level_knob;
         out_r = (xR*dry_gain+wet_r*wet_gain)*level_knob;

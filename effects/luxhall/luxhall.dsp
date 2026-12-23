@@ -82,18 +82,19 @@ h_scale = 0.35355339;
 // lush -0.68 bloom at long Decay.
 apf_g = 0.0-(0.46+0.22*decay_knob);
 
-// High-shelf air damping: 1-pole split at ~3.1 kHz (a = 0.35 @ 44.1 kHz),
+// High-shelf air damping: 1-pole split at ~3.02 kHz (a = 0.35 @ 44.1 kHz),
 // HF shelf gain 1.0 (bright) .. 0.25 (warm velvet) in tank, 1.0 .. 0.45 on wet bus
 // (warms ER + initial wet attack coherently with the tail); exact 1.0 in HOLD.
-shelf_a = 0.35;
+sr_scale = ma.SR/44100.0;
+shelf_a = 1.0-exp(-2.0*ma.PI*3020.0/ma.SR);
 hf_g = 1.0-0.75*damp_knob*(1.0-frz);
 wet_hf_g = 1.0-0.55*damp_knob*(1.0-frz);
 // Decay-coupled sub-bass HPF: ~55 Hz at short Decay -> ~113 Hz at max Decay to keep
 // massive tails mud-free, floored at ~5.6 Hz in HOLD to block DC without losing weight.
 hp_base = 0.0078+0.0082*decay_knob*decay_knob;
-hp_a = max(0.0008, hp_base*(1.0-frz));
+hp_a = max(0.0008, hp_base*(1.0-frz))*(44100.0/ma.SR);
 
-mod_depth = mod_knob*14.0;
+mod_depth = mod_knob*14.0*sr_scale;
 pre_samp = pd_ms2samp(min(310.0, pred_ms));
 
 er_g = 0.30;
@@ -144,14 +145,14 @@ lux_fdelay1a(n, d, x) = ap~_
 fdn_step(inL, inR, w0, w1, w2, w3, w4, w5, w6, w7) = nw0, nw1, nw2, nw3, nw4, nw5, nw6, nw7, outL, outR
     with {
         // First-order allpass-interpolated modulated taps (flat magnitude response)
-        t0 = lux_fdelay1a(8192, 2473.0*size_scale+lfo0, w0);
-        t1 = lux_fdelay1a(8192, 3019.0*size_scale-lfo0, w1);
-        t2 = lux_fdelay1a(8192, 3671.0*size_scale+lfo1, w2);
-        t3 = lux_fdelay1a(8192, 4409.0*size_scale-lfo1, w3);
-        t4 = lux_fdelay1a(8192, 5233.0*size_scale+lfo2, w4);
-        t5 = lux_fdelay1a(8192, 6133.0*size_scale-lfo2, w5);
-        t6 = lux_fdelay1a(8192, 7109.0*size_scale+lfo3, w6);
-        t7 = lux_fdelay1a(8192, 8161.0*size_scale-lfo3, w7);
+        t0 = lux_fdelay1a(8192, 2473.0*size_scale*sr_scale+lfo0, w0);
+        t1 = lux_fdelay1a(8192, 3019.0*size_scale*sr_scale-lfo0, w1);
+        t2 = lux_fdelay1a(8192, 3671.0*size_scale*sr_scale+lfo1, w2);
+        t3 = lux_fdelay1a(8192, 4409.0*size_scale*sr_scale-lfo1, w3);
+        t4 = lux_fdelay1a(8192, 5233.0*size_scale*sr_scale+lfo2, w4);
+        t5 = lux_fdelay1a(8192, 6133.0*size_scale*sr_scale-lfo2, w5);
+        t6 = lux_fdelay1a(8192, 7109.0*size_scale*sr_scale+lfo3, w6);
+        t7 = lux_fdelay1a(8192, 8161.0*size_scale*sr_scale-lfo3, w7);
 
         // Per-line T60-matched decay, applied before the unitary mixing matrix
         d0 = t0*g0;
@@ -234,14 +235,14 @@ process(xL, xR) = (xL, xR, fdn_tank(difL, difR), erL, erR):mix_out
 
         // Zero-RAM Size-Scaled Early Reflections: 5 cross-panned prime taps per channel
         // out to ~60 ms on the SAME pre-delay rings (pre_samp <= 13700 & size_scale <= 1 -> < 16384)
-        tap(off, x) = pd_delay_n(16384, pre_samp+off*size_scale, x);
+        tap(off, x) = pd_delay_n(16384, pre_samp+off*size_scale*sr_scale, x);
         erL = 0.40*tap(211, gL)-0.30*tap(593, gR)+0.22*tap(1013, gL)-0.15*tap(1747, gR)+0.10*tap(2657, gL);
         erR = 0.40*tap(239, gR)-0.30*tap(547, gL)+0.22*tap(1069, gR)-0.15*tap(1699, gL)+0.10*tap(2591, gR);
 
         // 8-Stage Stereo Input All-Pass Diffuser (4 per channel in SDRAM), split by a
         // 45-degree mid/side rotation; decay-coupled gain & LFO-modulated final stages.
-        apf(d, x) = pd_apf_n(1024, d, apf_g, x);
-        apfm(d, m, x) = pd_apf_f_n(1024, d+m, apf_g, x);
+        apf(d, x) = pd_apf_n(1024, d*sr_scale, apf_g, x);
+        apfm(d, m, x) = pd_apf_f_n(1024, d*sr_scale+m, apf_g, x);
         // 1022 keeps the ring at 1024 floats
         hL = preL:apf(191):apf(337);
         hR = preR:apf(223):apf(389);

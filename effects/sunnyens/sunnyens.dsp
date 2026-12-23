@@ -52,12 +52,12 @@ rate_trim = max(0.35, 1.0+0.65*r_dev+3.6*r_dev*r_dev*r_dev);
 slow_hz = sel3(mode_sel, 0.60, 0.48, 0.55)*rate_trim;
 fast_hz = sel3(mode_sel, 6.00, 5.40, 6.20)*rate_trim;
 
-// Center TDA1022 BBD delay (~5.5 ms = 242 smp in SOLNA/MONO, ~6.4 ms in VP330/WIDE)
-base_smps = sel3(mode_sel, 242.0, 282.0, 295.0);
+// Center TDA1022 BBD delay (~5.49 ms in SOLNA/MONO, ~6.39 ms in VP330, ~6.69 ms in WIDE)
+base_ms = sel3(mode_sel, 5.4875, 6.3946, 6.6893);
 d_scale = depth_knob*(1.72-0.34*depth_knob);
-slow_exc = d_scale*sel3(mode_sel, 92.0, 105.0, 112.0);
+slow_exc_ms = d_scale*sel3(mode_sel, 2.0862, 2.3810, 2.5397);
 shimm_taper = shimm_knob*(0.65+0.35*shimm_knob);
-fast_exc = d_scale*shimm_taper*sel3(mode_sel, 32.0, 24.0, 34.0);
+fast_exc_ms = d_scale*shimm_taper*sel3(mode_sel, 0.7256, 0.5442, 0.7710);
 
 g1L = ba.if(is_mono, 0.58, sel3(mode_sel, 0.85, 0.78, 0.95));
 g2L = ba.if(is_mono, 0.58, sel3(mode_sel, 0.58, 0.60, 0.45));
@@ -95,20 +95,30 @@ hi1 = s_hi;
 hi2 = -0.5*s_hi+0.8660254*c_hi;
 hi3 = -0.5*s_hi-0.8660254*c_hi;
 
-d1 = aa.clip(24.0, pd_ms2samp(22.0), base_smps*0.92+slow_exc*lo1+fast_exc*hi1);
-d2 = aa.clip(24.0, pd_ms2samp(22.0), base_smps*1.00+slow_exc*lo2+fast_exc*hi2);
-d3 = aa.clip(24.0, pd_ms2samp(22.0), base_smps*1.08+slow_exc*lo3+fast_exc*hi3);
+d1_ms = aa.clip(0.5442, 22.0, base_ms*0.92+slow_exc_ms*lo1+fast_exc_ms*hi1);
+d2_ms = aa.clip(0.5442, 22.0, base_ms*1.00+slow_exc_ms*lo2+fast_exc_ms*hi2);
+d3_ms = aa.clip(0.5442, 22.0, base_ms*1.08+slow_exc_ms*lo3+fast_exc_ms*hi3);
+d1 = pd_ms2samp(d1_ms);
+d2 = pd_ms2samp(d2_ms);
+d3 = pd_ms2samp(d3_ms);
 
-// Delay-coupled TDA1022 clock bandwidth breathing (40..120 kHz)
-clk_a1 = aa.clip(0.62, 0.95, 0.95-(d1-120.0)*0.00075);
-clk_a2 = aa.clip(0.62, 0.95, 0.95-(d2-120.0)*0.00075);
-clk_a3 = aa.clip(0.62, 0.95, 0.95-(d3-120.0)*0.00075);
+// Delay-coupled TDA1022 clock bandwidth breathing (40..120 kHz -> ~6.8..19 kHz 1-pole LPF)
+clk_ema_a(dms) = (w+0.65*w*w)/(1.0+w+0.65*w*w)
+    with {
+        fc = aa.clip(6800.0, 19000.0, 19000.0-(dms-2.721)*1220.0);
+        w = 2.0*ma.PI*fc/ma.SR;
+    };
+clk_a1 = clk_ema_a(d1_ms);
+clk_a2 = clk_ema_a(d2_ms);
+clk_a3 = clk_ema_a(d3_ms);
 
 // ---- 4. 1970s TDA1022 Sallen-Key Conditioning ----
-rc_hpf80(x) = x-pd_ema(0.0113, x);
+hpf80_a = 1.0-exp(-2.0*ma.PI*80.0/ma.SR);
+dc_blk_a = 1.0-exp(-2.0*ma.PI*14.0/ma.SR);
+rc_hpf80(x) = x-pd_ema(hpf80_a, x);
 bbd_sat(x) = (pd_soft_clip_adaa(x*bbd_drv+asym_bias)-asym_dc)*bbd_inv;
 bbd_pre(x) = x:rc_hpf80:fi.svf.lp(bbd_fc, 0.76):bbd_sat;
-bbd_post(x) = x:fi.svf.lp(bbd_fc, 0.76):(_<:_-pd_ema(0.002, _));
+bbd_post(x) = x:fi.svf.lp(bbd_fc, 0.76):(_<:_-pd_ema(dc_blk_a, _));
 
 // ---- 5. Stereo-In -> 3-Voice Analog-Modeled Solina String Ensemble ----
 process(xL, xR) = (dryL*dry_gain+wetL*wet_gain)*level_knob, (dryR*dry_gain+wetR*wet_gain)*level_knob

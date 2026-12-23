@@ -94,8 +94,9 @@ apf_coeff(lfo_v) = (t-1.0)/(t+1.0)
     with {
         hz = aa.clip(55.0, min(9500.0, SR*0.32), pow(2.0, oct_center+oct_span*lfo_v));
         w = min(0.92, PI*hz/SR);
-        // 3rd-order Maclaurin tan(w) ~= w * (1 + w^2/3), division-free & accurate
-        t = w*(1.0+0.3333333*w*w);
+        // 5th-order Maclaurin tan(w) ~= w * (1 + w^2/3 + 2*w^4/15), division-free & accurate
+        w2 = w*w;
+        t = w*(1.0+w2*(0.3333333+0.1333333*w2));
     };
 
 gL = apf_coeff(lfoL);

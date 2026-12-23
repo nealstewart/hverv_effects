@@ -53,20 +53,22 @@ clkjit_knob = jit_t*(0.25+0.75*jit_t);
 
 // ---- 1. Block-Rate Parameters ----
 time_ms = pd_time_sync_ms(time_click, 20.0, 740.0, pd_bpm);
-d_base = max(44.0, min(pd_ms2samp(738.0), pd_ms2samp(time_ms))):si.smooth(0.9995);
+d_base = max(pd_ms2samp(1.0), min(pd_ms2samp(738.0), pd_ms2samp(time_ms))):si.smooth(ba.tau2pole(0.045));
 
 // Feedback cap at 0.94 to stay musical & bounded (smoothed post-clamp)
 fb = min(0.94, fdbk_knob):si.smoo;
 
 // RF5C164 PCM clock phase increment (4,000 Hz .. 32,552 Hz)
 clk_hz = min(32552.0, rate_khz*1000.0);
-clk_step_base = aa.clip(0.068, 0.73814, clk_hz/ma.SR);
+clk_step_base = aa.clip(0.005, 0.73814, clk_hz/ma.SR);
 jit_depth = clkjit_knob*(0.28+0.42*clkjit_knob);
-tap_jit_amt = clkjit_knob*clkjit_knob*18.0;
+tap_jit_amt = clkjit_knob*clkjit_knob*pd_ms2samp(0.408);
 
-// 1-pole analog reconstruction LPF cutoff (1.2 kHz .. 11.5 kHz) â€” exp() at block rate
+// 1-pole analog reconstruction LPF cutoff (1.2 kHz .. 11.5 kHz) — exp() at block rate
 lpf_hz = 1200.0+tone_knob*tone_knob*10300.0;
-lpf_a = min(0.96, max(0.12, 1.0-exp(-6.2831853*lpf_hz/ma.SR))):si.smoo;
+lpf_a = min(0.96, max(0.015, 1.0-exp(-6.2831853*lpf_hz/ma.SR))):si.smoo;
+jit_lp_a = 1.0-exp(-2.0*ma.PI*106.0/ma.SR);
+dc_blk_a = 1.0-exp(-2.0*ma.PI*28.0/ma.SR);
 
 // 8-bit sign-magnitude magnitude levels (block-rate reciprocal avoids per-sample division):
 // Bits=0 -> bypassed (clean), Bits=55 -> 127 levels (authentic 8-bit sign+7-bit mag),
@@ -86,8 +88,8 @@ rf5c_quant(x) = ba.if(mag_levels<1.0,
 // Random Sample & Hold (`pd_lf_sh(200.0)` in Q31 Loop 1) for RF5C164 clock jitter:
 // Stepped at ~200 Hz (~220 samples @ 44.1 kHz); at Rate=33 kHz, clk_step is crystal-locked.
 sh_rand = pd_lf_sh(200.0);
-clk_step = aa.clip(0.068, 0.73814, clk_step_base*(1.0+jit_depth*sh_rand));
-tap_jit = pd_ema(0.015, sh_rand)*tap_jit_amt;
+clk_step = aa.clip(0.005, 0.73814, clk_step_base*(1.0+jit_depth*sh_rand));
+tap_jit = pd_ema(jit_lp_a, sh_rand)*tap_jit_amt;
 
 // Mode flags (parenthesized for Faust `&` precedence!)
 mode_i = int(aa.clip(0.0, 4.0, floor(mode_sel+0.5)));
@@ -99,8 +101,8 @@ is_wide = (mode_i==4);
 
 // Delay tap positions with subtle RF5C164 clock-drift modulation
 // (MONO locks R to L so repeats stay truly centered even with clock jitter)
-d_l = aa.clip(44.0, pd_ms2samp(739.0), d_base+tap_jit);
-d_r = aa.clip(44.0,
+d_l = aa.clip(pd_ms2samp(1.0), pd_ms2samp(739.0), d_base+tap_jit);
+d_r = aa.clip(pd_ms2samp(1.0),
     pd_ms2samp(739.0),
     ba.if(is_dual|is_dual_m, d_base*0.75, d_base)+ba.if(is_mono, tap_jit, 0.0-tap_jit));
 
@@ -136,8 +138,8 @@ segacd_step(inL, inR, wL, wR) = nwL, nwR, wetL, wetR
         pcmR = pd_ema(lpf_a, rf5c_sh(rf5c_quant(tapR)));
 
         // Subtle DC blocker inside feedback loop
-        fltL = pcmL-pd_ema(0.004, pcmL);
-        fltR = pcmR-pd_ema(0.004, pcmR);
+        fltL = pcmL-pd_ema(dc_blk_a, pcmL);
+        fltR = pcmR-pd_ema(dc_blk_a, pcmR);
 
         // Stereo feedback routing by mode
         mono_in = 0.5*(inL+inR);

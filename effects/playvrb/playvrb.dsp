@@ -34,7 +34,7 @@ import("hverv.lib");
 mode_sel = hslider("Mode[1][values:ROOM|STDO|HALL|SPCE|PIPE][tooltip:Sony PS1 SPU BIOS reverb algorithm (Room, Studio, Hall, Space Echo, Pipe).]", 3, 0, 4, 1);
 decay_knob = hslider("Decay[2][tooltip:SPU vWALL reflection feedback / reverb tail duration (0..100).]", 68, 0, 100, 1)*0.01:si.smoo;
 pred_ms = hslider("PreD[3][unit:ms][tooltip:Pre-delay before the SPU reverb tank (0..90 ms).]", 15, 0, 90, 1):si.smoo;
-damp_knob = hslider("Damp[4][tooltip:SPU vIIR 22.05 kHz internal tank high-frequency damping (0 = bright metallic, 100 = dark).]", 55, 0, 100, 1)*0.01:si.smoo;
+damp_raw = hslider("Damp[4][tooltip:SPU vIIR 22.05 kHz internal tank high-frequency damping (0 = bright metallic, 100 = dark).]", 55, 0, 100, 1)*0.01;
 early_knob = hslider("Early[5][tooltip:SPU dAPF1/dAPF2 all-pass diffusion and fluttery early reflections (0..100).]", 60, 0, 100, 1)*0.01:si.smoo;
 mix_knob = hslider("Mix[6][tooltip:Dry/Wet blend (0 = dry, 50 = unity dry + wet, 100 = 100% wet).]", 45, 0, 100, 1)*0.01:si.smoo;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity at nominal MS-70CDR+ bus level).]", 80, 0, 100, 1):si.smoo;
@@ -64,21 +64,26 @@ xfb = sel5(mode_sel, 0.88, 0.90, 0.94, 0.96, -0.94);
 
 // ---- 2. Block-Rate SPU Tank Coefficients ----
 // Concave perceptual decay curve: Decay=50 -> 0.85, Decay=68 -> 0.927, Decay=100 -> 0.978
+sr_scale = ma.SR/44100.0;
 d_inv = 1.0-decay_knob;
 vWall = min(0.978, 0.45+0.528*(1.0-d_inv*d_inv));
 vWallX = vWall*xfb;
-vIir = max(0.18, 0.88-damp_knob*0.66);
+vIir44 = max(0.18, 0.88-damp_raw*0.66);
+vIir = (1.0-exp(log(1.0-vIir44)*(44100.0/ma.SR))):si.smoo;
 vApf1 = 0.20+0.52*early_knob;
 vApf2 = 0.16+0.48*early_knob;
 pre_samp = pd_ms2samp(pred_ms);
 rvb_dry = min(1.0, 2.0*(1.0-mix_knob));
 rvb_wet = min(1.0, 2.0*mix_knob);
+dc_blk_a = 1.0-exp(-2.0*ma.PI*49.0/ma.SR);
+in_aa_a = 1.0-exp(-2.0*ma.PI*6790.0/ma.SR);
+out_rec_a = 1.0-exp(-2.0*ma.PI*7170.0/ma.SR);
 
 // ---- 3. PS1 SPU 16-Bit Accumulator Saturator & Schroeder All-Pass Stage ----
 // Standard Faust Schroeder all-pass comb (`fi.allpass_comb(maxdel, d, -g, x)`),
 // scaling delay lengths by 2x (44.1 kHz equivalent of the 22.05 kHz SPU RAM offsets)
 // across 4096-sample SDRAM ring buffers (131 KB total, < 25% of per-slot 529 KB cap).
-spu_apf(d_half, g, x) = pd_apf_n(4096, d_half*2.0, 0.0-g, pd_sat16(x));
+spu_apf(d_half, g, x) = pd_apf_n(4096, d_half*2.0*sr_scale, 0.0-g, pd_sat16(x));
 
 // ---- 4. Full Stereo SPU Reverb Tank (4 Comb Lines + 4 All-Pass Lines in SDRAM) ----
 // Standard Faust 2-wire recursive comb tanks (`~ (_, _)`):
@@ -86,10 +91,10 @@ spu_apf(d_half, g, x) = pd_apf_n(4096, d_half*2.0, 0.0-g, pd_sat16(x));
 // automatically share a single 4096-sample SDRAM delay buffer per comb branch.
 spu_comb_l_step(lin, rin, w0, w1) = nw0, nw1, sumL
     with {
-        c1FbL = pd_delay(dC1L*2.0, w0);
-        c1T2L = pd_delay(dC1T2L*2.0, w0);
-        c2FbL = pd_delay(dC2L*2.0, w1);
-        c2T2R = pd_delay(dC2T2R*2.0, w1);
+        c1FbL = pd_delay(dC1L*2.0*sr_scale, w0);
+        c1T2L = pd_delay(dC1T2L*2.0*sr_scale, w0);
+        c2FbL = pd_delay(dC2L*2.0*sr_scale, w1);
+        c2T2R = pd_delay(dC2T2R*2.0*sr_scale, w1);
 
         iir1L = pd_ema(vIir, lin+vWall*c1FbL);
         iir2L = pd_ema(vIir, rin+vWallX*c2FbL);
@@ -98,15 +103,15 @@ spu_comb_l_step(lin, rin, w0, w1) = nw0, nw1, sumL
         nw1 = pd_sat16(iir2L);
 
         rawL = 0.58*c1FbL+0.48*c2FbL-0.38*c1T2L+0.30*c2T2R;
-        sumL = rawL-pd_ema(0.007, rawL);
+        sumL = rawL-pd_ema(dc_blk_a, rawL);
     };
 
 spu_comb_r_step(rin, lin, w2, w3) = nw2, nw3, sumR
     with {
-        c1FbR = pd_delay(dC1R*2.0, w2);
-        c1T2R = pd_delay(dC1T2R*2.0, w2);
-        c2FbR = pd_delay(dC2R*2.0, w3);
-        c2T2L = pd_delay(dC2T2L*2.0, w3);
+        c1FbR = pd_delay(dC1R*2.0*sr_scale, w2);
+        c1T2R = pd_delay(dC1T2R*2.0*sr_scale, w2);
+        c2FbR = pd_delay(dC2R*2.0*sr_scale, w3);
+        c2T2L = pd_delay(dC2T2L*2.0*sr_scale, w3);
 
         iir1R = pd_ema(vIir, rin+vWall*c1FbR);
         iir2R = pd_ema(vIir, lin+vWallX*c2FbR);
@@ -115,7 +120,7 @@ spu_comb_r_step(rin, lin, w2, w3) = nw2, nw3, sumR
         nw3 = pd_sat16(iir2R);
 
         rawR = 0.58*c1FbR+0.48*c2FbR-0.38*c1T2R+0.30*c2T2L;
-        sumR = rawR-pd_ema(0.007, rawR);
+        sumR = rawR-pd_ema(dc_blk_a, rawR);
     };
 
 spu_tank_l(lin, rin) = (spu_comb_l_step(lin, rin)~(_, _)):!, !, _;
@@ -123,8 +128,8 @@ spu_tank_r(rin, lin) = (spu_comb_r_step(rin, lin)~(_, _)):!, !, _;
 
 process(xL, xR) = (xL*rvb_dry+pd_soft_clip(rec_l*0.85)*rvb_wet)*level_knob, (xR*rvb_dry+pd_soft_clip(rec_r*0.85)*rvb_wet)*level_knob
     with {
-        lin_f = pd_ema(0.62, pd_ema(0.62, xL))*0.85;
-        rin_f = pd_ema(0.62, pd_ema(0.62, xR))*0.85;
+        lin_f = pd_ema(in_aa_a, pd_ema(in_aa_a, xL))*0.85;
+        rin_f = pd_ema(in_aa_a, pd_ema(in_aa_a, xR))*0.85;
         lin = pd_delay(pre_samp, lin_f);
         rin = pd_delay(pre_samp, rin_f);
 
@@ -136,6 +141,6 @@ process(xL, xR) = (xL*rvb_dry+pd_soft_clip(rec_l*0.85)*rvb_wet)*level_knob, (xR*
         ap1R = spu_apf(dApf1R, vApf1, sumR);
         ap2R = spu_apf(dApf2R, vApf2, ap1R);
 
-        rec_l = pd_ema(0.64, ap2L);
-        rec_r = pd_ema(0.64, ap2R);
+        rec_l = pd_ema(out_rec_a, ap2L);
+        rec_r = pd_ema(out_rec_a, ap2R);
     };

@@ -63,9 +63,11 @@ static inline float sh_vafilt_sclip(float x)
 
 static inline float sh_vafilt_aclip(float u, float drv, float inv_drv, float asym)
 {
-    float us = u * drv;
-    float ua = us + asym * us * sh_fabsf(us);
-    return sh_vafilt_sclip(ua) * inv_drv;
+    /* Strictly passive asymmetric soft-clip: |f(u)| <= |u| for all u with f'(0) = 1,
+     * so SVF integrator states (WASP / SHERMN) can never DC-latch at low cutoffs or high SR. */
+    float scale = (u >= 0.0f) ? (1.0f + asym) : (1.0f - 0.5f * asym);
+    float inv_scale = sh_rcp_pos(scale);
+    return sh_vafilt_sclip(u * drv * scale) * inv_drv * inv_scale;
 }
 
 /* Type 1: Exact Will Pirkle / Zavalishin Korg35 Sallen-Key (MS-20, fixed silicon diodes) */

@@ -60,13 +60,13 @@ rate_trim = max(0.40, 1.0+0.65*r_dev+3.2*r_dev*r_dev*r_dev);
 alpha_hz = 0.35+1.95*rate_knob+7.45*rate_knob*rate_knob*rate_knob;
 eff_rate = sel4(mode_sel, 0.513*rate_trim, 0.863*rate_trim, 9.75*rate_trim, alpha_hz);
 
-// Measured Juno-60 MN3009 center delay (~3.50 ms = 154.5 samples @ 44.1 kHz)
-base_smps = sel4(mode_sel, 154.6, 154.6, 154.4, 154.6);
+// Measured Juno-60 MN3009 center delay (~3.505 ms)
+base_ms = sel4(mode_sel, 3.5057, 3.5057, 3.5011, 3.5057);
 
-// Depth curve: 0.65 -> 1.0x measured hardware excursion (+-81.4 smp in I/II, +-8.8 smp in I+II)
+// Depth curve: 0.65 -> 1.0x measured hardware excursion (+-1.85 ms in I/II, +-0.20 ms in I+II)
 d_scale = depth_knob*(1.72-0.34*depth_knob);
-nom_exc = sel4(mode_sel, 81.4, 81.4, 8.8, 86.0);
-mod_smps = d_scale*nom_exc;
+nom_exc_ms = sel4(mode_sel, 1.8458, 1.8458, 0.1995, 1.9501);
+mod_ms = d_scale*nom_exc_ms;
 
 // Juno-60 phase topology: 180-deg opposite-phase stereo in I / II / ALPHA (-1.0),
 // in-phase mono-modulated rotary shimmer in I+II (+1.0)
@@ -92,29 +92,40 @@ wet_gain = sin(mix_rad):si.smoo;
 tri_raw = pd_lf_triangle(eff_rate);
 // Cubic corner rounding emulates the Juno op-amp integrator turnaround
 tri_lfo = tri_raw*(1.12-0.12*tri_raw*tri_raw);
-dL = aa.clip(16.0, pd_ms2samp(11.0), base_smps+mod_smps*tri_lfo);
-dR = aa.clip(16.0, pd_ms2samp(11.0), base_smps+r_phase*mod_smps*tri_lfo);
+dL_ms = aa.clip(0.3628, 11.0, base_ms+mod_ms*tri_lfo);
+dR_ms = aa.clip(0.3628, 11.0, base_ms+r_phase*mod_ms*tri_lfo);
+dL = pd_ms2samp(dL_ms);
+dR = pd_ms2samp(dR_ms);
 
 // Delay-coupled MN3009 clock bandwidth breathing (77 kHz @ short delay -> 24 kHz @ long delay)
-clk_aL = aa.clip(0.58, 0.94, 0.94-(dL-60.0)*0.0012);
-clk_aR = aa.clip(0.58, 0.94, 0.94-(dR-60.0)*0.0012);
+clk_ema_a(dms) = (w+0.65*w*w)/(1.0+w+0.65*w*w)
+    with {
+        fc = aa.clip(6100.0, 18500.0, 18500.0-(dms-1.3605)*1820.0);
+        w = 2.0*ma.PI*fc/ma.SR;
+    };
+clk_aL = clk_ema_a(dL_ms);
+clk_aR = clk_ema_a(dR_ms);
 
 // ---- 4. Analog Pre-BBD & Post-BBD Conditioning (Compact 1st-Order RC + 2-Pole Sallen-Key) ----
 // 80 Hz HPF -> +6 dB @ 2.2 kHz 1st-order RC pre-emphasis -> 12 dB/oct Sallen-Key AA -> asym BBD sat
+hpf80_a = 1.0-exp(-2.0*ma.PI*80.0/ma.SR);
+emph_a = 1.0-exp(-2.0*ma.PI*2200.0/ma.SR);
+dc_blk_a = 1.0-exp(-2.0*ma.PI*14.0/ma.SR);
+hiss_hp_a = 1.0-exp(-2.0*ma.PI*510.0/ma.SR);
 bbd_sat(x) = (pd_soft_clip_adaa(x*bbd_drv+asym_bias)-asym_dc)*bbd_inv;
-rc_hpf80(x) = x-pd_ema(0.0113, x);
-rc_pre(x) = x+(x-pd_ema(0.27, x));
+rc_hpf80(x) = x-pd_ema(hpf80_a, x);
+rc_pre(x) = x+(x-pd_ema(emph_a, x));
 // +6 dB 1st-order RC shelf @ ~2.2 kHz
-rc_de(x) = x-0.5*(x-pd_ema(0.27, x));
+rc_de(x) = x-0.5*(x-pd_ema(emph_a, x));
 // -6 dB complementary RC shelf @ ~2.2 kHz
 
 bbd_pre(x) = x:rc_hpf80:rc_pre:fi.svf.lp(bbd_fc, 0.78):bbd_sat;
 
 // Post-BBD: -6 dB @ 2.2 kHz RC de-emphasis -> 12 dB/oct Sallen-Key reconstruction LPF -> DC blocker
-bbd_post(x) = x:rc_de:fi.svf.lp(bbd_fc, 0.78):(_<:_-pd_ema(0.002, _));
+bbd_post(x) = x:rc_de:fi.svf.lp(bbd_fc, 0.78):(_<:_-pd_ema(dc_blk_a, _));
 
 // Pre-de-emphasis MN3009 hiss (passes through -6 dB de-emphasis & Sallen-Key LPF for velvety air)
-hiss_raw = no.noise:(_<:_-pd_ema(0.07, _));
+hiss_raw = no.noise:(_<:_-pd_ema(hiss_hp_a, _));
 hiss_lvl = noise_knob*noise_knob*(0.4+0.6*noise_knob)*0.0032;
 
 // ---- 5. Stereo-In -> Wide Stereo-Out Analog-Modeled Juno Chorus ----

@@ -40,7 +40,7 @@ mode_sel = hslider("Mode[1][values:DUAL|TRIO|NEGV][tooltip:PS1 chorus voicing (D
 rate_hz = hslider("Rate[2][zoom:lfo_sync][tooltip:Modulation speed (0.1..5.5 Hz, then 1/32..1/2 synced to pedal BPM).]", 0.4, 0.1, 5.5, 0.1);
 depth_knob = hslider("Depth[3][tooltip:Chorus pitch/delay sweep depth (0..100%).]", 55, 0, 100, 1)*0.01:si.smoo;
 delay_knob = hslider("Delay[4][tooltip:Base voice delay offset (4..24 ms; tight doubler to wide ensemble).]", 35, 0, 100, 1)*0.01:si.smoo;
-tone_knob = hslider("Tone[5][tooltip:PS1 4-point Gaussian interpolation darkening (0 = bright, 100 = warm hazy 90s ROMpler).]", 45, 0, 100, 1)*0.01:si.smoo;
+tone_raw = hslider("Tone[5][tooltip:PS1 4-point Gaussian interpolation darkening (0 = bright, 100 = warm hazy 90s ROMpler).]", 45, 0, 100, 1)*0.01;
 mix_knob = hslider("Mix[6][tooltip:Dry/Wet blend (0 = dry, 50 = classic chorus, 100 = 100% wet vibrato).]", 50, 0, 100, 1)*0.01;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity).]", 80, 0, 100, 1):si.smoo;
 out_mono = hslider("Out[8][values:ST|MONO][tooltip:Output routing (ST = wide stereo, MONO = unity-folded mono sum of all voices onto L/R).]", 0, 0, 1, 1);
@@ -59,13 +59,15 @@ r_pol = sel3(mode_sel, 1.00, 1.00, -1.00);
 tone_bias = sel3(mode_sel, 0.00, 0.05, 0.05);
 
 // ---- 2. Block-Rate Coefficients ----
-// Base voice delay in samples (4..24 ms -> 176..1058 samples)
-base_smps = 176.0+delay_knob*882.0;
-// Sweep depth in samples (up to ~240 samples = ~5.4 ms)
-mod_smps = depth_knob*(0.35+0.65*depth_knob)*240.0;
-// Gaussian interpolation LPF alpha (0.85 bright -> 0.16 warm hazy)
-tone_eff = aa.clip(0.0, 1.0, tone_knob+tone_bias);
-g_alpha = max(0.15, 0.85-tone_eff*0.68);
+// Base voice delay in samples (4..24 ms)
+base_smps = pd_ms2samp(4.0+delay_knob*20.0);
+// Sweep depth in samples (up to ~5.44 ms)
+mod_smps = depth_knob*(0.35+0.65*depth_knob)*pd_ms2samp(5.4422);
+// Gaussian interpolation LPF alpha (SR-invariant; 0.85 bright -> 0.16 warm hazy @ 44.1 kHz)
+tone_eff = aa.clip(0.0, 1.0, tone_raw+tone_bias);
+g_a44 = max(0.15, 0.85-tone_eff*0.68);
+g_alpha = (1.0-exp(log(1.0-g_a44)*(44100.0/ma.SR))):si.smoo;
+hpf160_a = 1.0-exp(-2.0*ma.PI*160.0/ma.SR);
 // Output gain compensation when 3 voices are active (calibrated to ~0 dB unity wet)
 wet_norm = 1.36/(1.0+0.52*v3_gain);
 // Quarter-sine equal-power chorus/vibrato curve (hoisted ahead of si.smoo so trig runs at block rate)
@@ -83,7 +85,7 @@ lfo3 = -0.5*s0-0.8660254*c0;
 
 // ---- 4. PS1 SPU Gaussian Voice Conditioning (2-Pole 160 Hz Wet HPF + 2-Stage Gaussian LPF + 16-Bit Sat) ----
 // 2-pole 160 Hz wet HPF (-19 dB @ 55 Hz) prevents out-of-phase sub/kick comb cancellation against dry.
-spu_hpf1(x) = x-pd_ema(0.0225, x);
+spu_hpf1(x) = x-pd_ema(hpf160_a, x);
 spu_gauss_wet(x) = pd_sat16(pd_ema(g_alpha, pd_ema(g_alpha, spu_hpf1(spu_hpf1(x)))));
 
 // ---- 5. Complete Stereo 3-Voice PS1 Chorus ----
@@ -97,9 +99,9 @@ process(xL, xR) = (dryL*dry_gain+wetL*wet_gain)*level_knob, (dryR*dry_gain+wetR*
         inL = spu_gauss_wet(xL);
         inR = spu_gauss_wet(xR);
 
-        d1 = aa.clip(16.0, pd_ms2samp(45.0), base_smps*0.85+mod_smps*lfo1);
-        d2 = aa.clip(16.0, pd_ms2samp(45.0), base_smps*1.15+mod_smps*lfo2);
-        d3 = aa.clip(16.0, pd_ms2samp(45.0), base_smps*1.45+mod_smps*lfo3);
+        d1 = aa.clip(pd_ms2samp(0.3628), pd_ms2samp(45.0), base_smps*0.85+mod_smps*lfo1);
+        d2 = aa.clip(pd_ms2samp(0.3628), pd_ms2samp(45.0), base_smps*1.15+mod_smps*lfo2);
+        d3 = aa.clip(pd_ms2samp(0.3628), pd_ms2samp(45.0), base_smps*1.45+mod_smps*lfo3);
 
         // Voice 1 (L), Voice 2 (R), Voice 3 (cross-channel ensemble)
         v1L = pd_fdelay3_n(2048, d1, inL);

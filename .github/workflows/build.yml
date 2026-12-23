@@ -88,6 +88,9 @@ jobs:
           Start-Process -FilePath "$env:TEMP\Faust-win64.exe" -ArgumentList "/S" -Wait
           & "C:\Program Files\Faust\bin\faust.exe" --version
 
+      - name: Verify sample-rate invariance (1x vs 2x SR drift)
+        run: pixi run check-sr-drift
+
       - name: Build & package HvervEffects VST3
         env:
           PLUGIN_VERSION: ${{ inputs.version || '1.4.0' }}

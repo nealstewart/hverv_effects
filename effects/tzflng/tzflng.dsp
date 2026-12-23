@@ -67,8 +67,9 @@ ap_damp(sig) = sig:fi.lowpass(1, 5000.0):pd_allpass1(-0.42):pd_allpass1(0.37);
 
 flanger_stereo_step(wet_inL, wet_inR, t_modL, t_modR, prevL, prevR) = (wet_inL+fbL), (wet_inR+fbR), tapL, tapR
     with {
-        tapL = pd_fdelay3_n(1024, t_modL, prevL);
-        tapR = pd_fdelay3_n(1024, t_modR, prevR);
+        // Subtract 1 sample to compensate for Faust's implicit 1-sample `~ (_, _)` feedback delay
+        tapL = pd_fdelay3_n(1024, max(2.0, t_modL-1.0), prevL);
+        tapR = pd_fdelay3_n(1024, max(2.0, t_modR-1.0), prevR);
         dL = ap_damp(tapL);
         dR = ap_damp(tapR);
         self_g = 1.0-xfeed_amt;
@@ -79,11 +80,11 @@ flanger_stereo_step(wet_inL, wet_inR, t_modL, t_modR, prevL, prevR) = (wet_inL+f
 // ---- 4. Complete True-Stereo Process ----
 process(xL, xR) = (dryL, dryR, ((flanger_stereo_step(wet_inL, wet_inR, t_modL, t_modR)~(_, _)):!, !, _, _)):\(dL, dR, wL, wR).(ma.tanh((dL+depth_mix*wL)*out_trim)*level_knob, ma.tanh((dR+depth_mix*r_pol*wR)*out_trim)*level_knob)
     with {
-        dry_smps = pd_ms2samp(2.5)+1.0;
+        dry_smps = pd_ms2samp(2.5);
         dryL = pd_fdelay1_n(1024, dry_smps, xL);
         dryR = pd_fdelay1_n(1024, dry_smps, xR);
         t_modL = mod_delay_smps(max(abs(xL), abs(xR)));
-        t_modR = max(11.0, t_modL*r_tap_mul);
+        t_modR = max(pd_ms2samp(0.25), t_modL*r_tap_mul);
         wet_inL = wet_bandpass(xL);
         wet_inR = wet_bandpass(xR);
     };

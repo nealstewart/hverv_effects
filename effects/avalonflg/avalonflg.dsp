@@ -118,9 +118,9 @@ dc_blk(x) = x-pd_ema(dc_a, x);
 
 flange_step(inL, inR, fbL, fbR) = nwL, nwR, outL, outR
     with {
-        // 2048-float SDRAM ring per channel (covers 13 ms @ 48 kHz; expands to 16384 in 8x test)
-        tL = pd_fdelay3_n(2048, dL, fbL);
-        tR = pd_fdelay3_n(2048, dR, fbR);
+        // 2048-float SDRAM ring per channel (subtract 1 sample for Faust's implicit `~ (_, _)` delay)
+        tL = pd_fdelay3_n(2048, max(2.0, dL-1.0), fbL);
+        tR = pd_fdelay3_n(2048, max(2.0, dR-1.0), fbR);
         outL = de_emph(pd_ema(bbd_lp_a, tL));
         outR = de_emph(pd_ema(bbd_lp_a, tR));
         // AC-coupled 140 Hz HPF inside regeneration loop prevents sub-bass Color explosion

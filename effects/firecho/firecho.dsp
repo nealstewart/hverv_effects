@@ -86,13 +86,13 @@ c6 = sel4(fir_sel, 0.0, -13.0, 12.0, 16.0)*fir_norm;
 c7 = sel4(fir_sel, 0.0, -7.0, 12.0, 16.0)*fir_norm;
 
 // ---- 2. Block-Rate S-DSP Parameters ----
-// Delay in 44.1 kHz samples (room for 7 extra 32 kHz taps = ~9.65 samples)
-d_base = aa.clip(32.0, pd_ms2samp(739.0), pd_ms2samp(time_ms)):si.smooth(0.9995);
-// Slight stereo offset (~2.2 ms on right) for authentic SNES stereo echo spread
+// Delay in host samples (room for 7 extra 32 kHz taps)
+d_base = aa.clip(pd_ms2samp(0.7256), pd_ms2samp(739.0), pd_ms2samp(time_ms)):si.smooth(ba.tau2pole(0.045));
+// Slight stereo offset (~2.18 ms on right) for authentic SNES stereo echo spread
 d_l = d_base;
-d_r = aa.clip(32.0, pd_ms2samp(739.0), d_base+96.0);
-// Spacing of one 32 kHz S-DSP sample in 44.1 kHz frames: 44100 / 32000 = 1.378125
-t32 = 1.378125;
+d_r = aa.clip(pd_ms2samp(0.7256), pd_ms2samp(739.0), d_base+pd_ms2samp(2.177));
+// Spacing of one 32 kHz S-DSP sample in host frames (1.378125 @ 44.1 kHz)
+t32 = ma.SR/32000.0;
 
 // EFB feedback gain (capped safely at 0.94)
 efb = min(0.94, fdbk_knob);
@@ -136,28 +136,16 @@ snes_sat_wrap(x) = sat_x*(1.0-wrap_knob)+wrap_x*wrap_knob
 // 10-sample register shift chain with exact linear interpolation.
 snes_echo_step(d_smps, xin, w) = nw, wet_out
     with {
-        // Single SDRAM tap + local 10-sample register shift chain (d0..d10)
+        // Single SDRAM tap + 8 consecutive 32 kHz-spaced taps scaled by ma.SR / 32000
         d0 = pd_fdelay1_n(32768, d_smps, w);
-        d1 = d0';
-        d2 = d1';
-        d3 = d2';
-        d4 = d3';
-        d5 = d4';
-        d6 = d5';
-        d7 = d6';
-        d8 = d7';
-        d9 = d8';
-        d10 = d9';
-
-        // 8 consecutive 32 kHz-spaced taps (0, 1.378125, 2.75625, 4.134375, 5.5125, 6.890625, 8.26875, 9.646875)
         s7 = d0;
-        s6 = d1+0.378125*(d2-d1);
-        s5 = d2+0.756250*(d3-d2);
-        s4 = d4+0.134375*(d5-d4);
-        s3 = d5+0.512500*(d6-d5);
-        s2 = d6+0.890625*(d7-d6);
-        s1 = d8+0.268750*(d9-d8);
-        s0 = d9+0.646875*(d10-d9);
+        s6 = pd_fdelay1_n(16, 1.0*t32, d0);
+        s5 = pd_fdelay1_n(16, 2.0*t32, d0);
+        s4 = pd_fdelay1_n(16, 3.0*t32, d0);
+        s3 = pd_fdelay1_n(16, 4.0*t32, d0);
+        s2 = pd_fdelay1_n(16, 5.0*t32, d0);
+        s1 = pd_fdelay1_n(16, 6.0*t32, d0);
+        s0 = pd_fdelay1_n(16, 7.0*t32, d0);
 
         // 8-tap S-DSP FIR accumulator + 16-bit sat/wrap
         fir_sum = c0*s0+c1*s1+c2*s2+c3*s3+c4*s4+c5*s5+c6*s6+c7*s7;
