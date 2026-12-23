@@ -35,6 +35,7 @@ declare zd2_badge "WT";
 declare description "PPG-inspired two-parallel-delay wavetable echo: amplitude feedback delay modulating a live-captured 64-frame ZOH wavetable sequencer.";
 declare credits "Wolfgang Palm (PPG wavetable synthesis)";
 declare zd2_dspload "28";
+declare zd2_intentional_aliasing "true";
 
 import("stdfaust.lib");
 import("pedal.lib");
@@ -49,7 +50,7 @@ rate_knob = hslider("Rate[6][tooltip:Raw material frame capture rate into Delay 
 tone_knob = hslider("Tone[7][tooltip:Wet wavetable low-pass filter cutoff (warm dark pad to raw ZOH aliasing).]", 65, 0, 100, 1)*0.01;
 ping_sel = hslider("Ping[8][values:OFF|ON][tooltip:Stereo echo routing (OFF = synced stereo echoes, ON = true L->R->L ping-pong bouncing echoes).]", 0, 0, 1, 1);
 mix_knob = hslider("Mix[9][tooltip:Dry/Wet delay mix (0 = dry, 50 = unity dry + wet, 100 = 100% wet).]", 50, 0, 100, 1)*0.01;
-level_knob = hslider("Level[10][curve:stock_vol][tooltip:Master stereo output level (80 is unity).]", 80, 0, 100, 1):pd_ema(0.005);
+level_knob = hslider("Level[10][curve:stock_vol][tooltip:Master stereo output level (80 is unity).]", 80, 0, 100, 1):pd_ema(1.0-exp(-1000.0/(4.5*ma.SR)));
 
 // ---- Constants (Power-of-Two Sizes for Mask-Only Indexing) ----
 FRAME_LEN = 256;
@@ -70,14 +71,17 @@ sel4(m, v0, v1, v2, v3) = ba.if(m<0.5,
         ba.if(m<2.5, v2, v3)));
 
 // ---- Block-Rate Parameter Scaling ----
-// Capture wait period between frames: 0 samples (back-to-back) up to 16,384 samples (~371 ms)
+// Capture wait period between frames: 0 ms (back-to-back) up to ~371.5 ms
 inv_rate = 1.0-rate_knob;
-cap_period = inv_rate*inv_rate*16384.0;
+cap_period = inv_rate*inv_rate*pd_ms2samp(371.52);
 
-// Playback phase increment in samples/sample (0.25x .. 4.0x)
-phase_inc_l = pow(2.0, pitch_st*0.083333333);
+// Playback phase increment in wavetable samples/host-sample (SR-invariant 0.25x .. 4.0x)
+phase_inc_l = pow(2.0, pitch_st*0.083333333)*(44100.0/ma.SR);
 phase_inc_r = phase_inc_l*1.004;
 // subtle stereo micro-detune
+
+// 44.1 kHz capture tick so 256-sample frames and 4-sample edge_win stay 5.80 ms across all SRs
+cap_rate_inc = min(1.0, 44100.0/ma.SR);
 
 // Single-knob Zoom-style Time: 0..660 = 40..700 ms, 661..667 = 1/16..1/4. @ pd_bpm
 delay_ms = pd_time_sync_ms(time_click, 40.0, 700.0, pd_bpm);
@@ -96,8 +100,13 @@ fb_gain = fdbk_knob*0.95;
 // Low-threshold capture gate (-46 dBFS) so silence never overwrites captured frames
 gate_thresh = 0.005;
 
-// Wet wavetable 1-pole LPF alpha (0.045 dark ~320 Hz .. 0.88 bright ~14 kHz)
-tone_alpha = (0.045+tone_knob*tone_knob*0.835):si.smoo;
+// Wet wavetable 1-pole LPF alpha (SR-invariant; 0.045 dark ~320 Hz .. 0.88 bright ~14 kHz @ 44.1k)
+tone_a44 = 0.045+tone_knob*tone_knob*0.835;
+tone_alpha = (1.0-exp(log(1.0-tone_a44)*(44100.0/ma.SR))):si.smoo;
+dc_blk_a = 1.0-exp(-2.0*ma.PI*10.5/ma.SR);
+env_att_a = 1.0-exp(-1000.0/(1.5*ma.SR));
+env_rel_a = 1.0-exp(-1000.0/(25.0*ma.SR));
+env_sm_a = 1.0-exp(-1000.0/(1.13*ma.SR));
 
 // Constant-dry Zoom / Strymon dry/wet blend (Mix = 100% -> pure stereo send)
 dry_gain = min(1.0, 2.0*(1.0-mix_knob)):si.smoo;
@@ -109,17 +118,17 @@ wet_gain = min(1.0, 2.0*mix_knob):si.smoo;
 //   - `prev_pos in [1.0, 256.0]`: CAPTURING sample `wsmp = prev_pos - 1.0`
 //   - `prev_head` counts 0..63 on first fill, then wraps inside 64..127 so
 //     `avail_hist = min(62, max(0, prev_head - 1))` prevents reading empty frames.
-cap_fifo_step(gate_open, prev_pos, prev_head) = next_pos, next_head, widx, edge_win, committed_head, avail_hist
+cap_fifo_step(gate_open, tick, prev_pos, prev_head) = next_pos, next_head, widx, edge_win, committed_head, avail_hist
     with {
         is_cap = prev_pos>0.5;
         wait_cnt = -prev_pos;
         start_now = (is_cap==0)&(gate_open>0.5)&(wait_cnt>=cap_period);
-        at_end = is_cap&(prev_pos>=256.0);
+        at_end = is_cap&(tick>0.5)&(prev_pos>=256.0);
 
         cur_wsmp = ba.if(is_cap, prev_pos-1.0, 0.0);
         widx = ((int(prev_head)&FRAMES_MASK)*FRAME_LEN+(int(cur_wsmp)&FRAME_MASK))&TABLE_MASK;
 
-        // 4-sample edge micro-taper so sample 0 and 255 meet cleanly at 0.0
+        // 4-sample edge micro-taper (at 44.1 kHz capture rate) so sample 0 and 255 meet cleanly at 0.0
         edge_win = min(1.0, cur_wsmp*0.25)*min(1.0, (255.0-cur_wsmp)*0.25);
 
         // Newest fully committed frame is immediately behind the staging slot
@@ -127,7 +136,7 @@ cap_fifo_step(gate_open, prev_pos, prev_head) = next_pos, next_head, widx, edge_
         avail_hist = min(MAX_HIST, max(0.0, prev_head-1.0));
 
         next_pos = ba.if(is_cap,
-            ba.if(at_end, 0.0, prev_pos+1.0),
+            ba.if(tick>0.5, ba.if(prev_pos>=256.0, 0.0, prev_pos+1.0), prev_pos),
             ba.if(start_now, 1.0, 0.0-min(cap_period, wait_cnt+1.0)));
         head_inc = prev_head+1.0;
         next_head = ba.if(at_end,
@@ -177,13 +186,13 @@ process(xL, xR) = (xL*dry_gain+wetL*wet_gain)*level_knob, (xR*dry_gain+wetR*wet_
     with {
         // Mono input sum with 1-pole DC blocker (centers single-cycle frames)
         mono_raw = 0.5*(xL+xR);
-        mono_in = mono_raw-pd_ema(0.0015, mono_raw);
+        mono_in = mono_raw-pd_ema(dc_blk_a, mono_raw);
 
         // ---- Delay A: Amplitude / Dynamics Feedback Delay ----
         // Fast ~1.5 ms attack, smooth ~25 ms release tracks true playing dynamics
         env_step(x, prev) = ba.if(x>prev,
-            prev+0.015*(x-prev),
-            prev+0.0009*(x-prev));
+            prev+env_att_a*(x-prev),
+            prev+env_rel_a*(x-prev));
         in_env = env_step(abs(mono_in))~_;
         gate_open = in_env>gate_thresh;
 
@@ -207,11 +216,14 @@ process(xL, xR) = (xL*dry_gain+wetL*wet_gain)*level_knob, (xR*dry_gain+wetR*wet_
             };
         env_dly_out = (env_dly_step(in_env)~(_, _)):!, !, _, _;
         // Gentle ~1 ms smoothing keeps Time-knob sweeps click-free
-        env_smooth_l = (env_dly_out:_, !):pd_ema(0.02);
-        env_smooth_r = (env_dly_out:!, _):pd_ema(0.02);
+        env_smooth_l = (env_dly_out:_, !):pd_ema(env_sm_a);
+        env_smooth_r = (env_dly_out:!, _):pd_ema(env_sm_a);
 
         // ---- Delay B: Raw Material / Wavetable Capture & Sequencer ----
-        fifo_out = (cap_fifo_step(gate_open)~(_, _)):!, !, _, _, _, _;
+        cap_ph_step(p) = ba.if(p+cap_rate_inc>=1.0, p+cap_rate_inc-1.0, p+cap_rate_inc);
+        cap_ph = cap_ph_step~_;
+        cap_tick = (cap_ph<cap_rate_inc)|(cap_rate_inc>=0.999);
+        fifo_out = (cap_fifo_step(gate_open, cap_tick)~(_, _)):!, !, _, _, _, _;
         widx = fifo_out:_, !, !, !;
         edge_win = fifo_out:!, _, !, !;
         committed_head = fifo_out:!, !, _, !;

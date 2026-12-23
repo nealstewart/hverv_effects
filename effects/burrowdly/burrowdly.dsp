@@ -76,8 +76,8 @@ is_ser = ba.if(route_i<0.5, 1.0, 0.0):si.smoo;
 is_png = ba.if((route_i>0.5)&(route_i<1.5), 1.0, 0.0):si.smoo;
 is_par = ba.if(route_i>1.5, 1.0, 0.0):si.smoo;
 
-// Modulation depth in samples: Off=0, Light=16 (~0.36 ms), Deep=62 (~1.4 ms)
-mod_smps = ba.selectn(3, mod_i, 0.0, 16.0, 62.0):si.smoo;
+// Modulation depth in samples: Off=0, Light=~0.36 ms (16 smp @ 44.1k), Deep=~1.4 ms (62 smp @ 44.1k)
+mod_smps = ba.selectn(3, mod_i, 0.0, pd_ms2samp(0.3628), pd_ms2samp(1.4059)):si.smoo;
 
 // Delay 1 & Delay 2 times in samples
 time1_ms = pd_time_sync_ms(time_click, 20.0, 700.0, pd_bpm);
@@ -95,14 +95,18 @@ fb_g = (fdbk_k*0.01)*0.96:si.smoo;
 fb_ser2 = fb_g*0.76;
 // gentle scaling on Delay 2 in Series so cascaded tails stay lush
 
-// Bipolar Tone filter (0..50 = LPF darkening, 50 = flat, 50..100 = HPF airy thinning)
-// LPF alpha: 0.12 (~900 Hz) at Tone=0 -> 1.0 (bypass) at Tone>=50
+// Bipolar Tone filter (0..50 = LPF darkening, 50 = flat, 50..100 = HPF airy thinning, SR-invariant)
+// LPF alpha: 0.12 (~900 Hz @ 44.1k) at Tone=0 -> 1.0 (bypass) at Tone>=50
 t_lo = min(1.0, max(0.0, tone_k*0.02));
-lp_a = (0.12+0.88*t_lo*t_lo):si.smoo;
-// HPF alpha: 0.0 (bypass) at Tone<=50 -> 0.16 (~1.2 kHz) at Tone=100
+lp_a44 = min(0.99, 0.12+0.88*t_lo*t_lo);
+lp_a = ba.if(t_lo>=0.995, 1.0, 1.0-exp(log(1.0-lp_a44)*(44100.0/ma.SR))):si.smoo;
+// HPF alpha: 0.0 (bypass) at Tone<=50 -> 0.16 (~1.2 kHz @ 44.1k) at Tone=100
 t_hi = min(1.0, max(0.0, (tone_k-50.0)*0.02));
-hp_a = (0.16*t_hi*t_hi):si.smoo;
-DC_A = 0.00285;
+hp_a44 = 0.16*t_hi*t_hi;
+hp_a = (1.0-exp(log(1.0-hp_a44)*(44100.0/ma.SR))):si.smoo;
+DC_A = 1.0-exp(-2.0*ma.PI*20.0/ma.SR);
+ADM_LP_A = 1.0-exp(-2.0*ma.PI*8940.0/ma.SR);
+PCM12_LP_A = 1.0-exp(-2.0*ma.PI*6090.0/ma.SR);
 // ~20 Hz DC blocker inside feedback loop
 
 // Delay 2 wet level & normalization so overall wet bus stays balanced
@@ -135,7 +139,10 @@ dith_r = (lcg*1664525+1013904223)*1.1e-13;
 // (unity on gentle signals, soft-compressed slope on fast hot transients).
 adm_slew(x) = slew_step(x)~_
     with {
-        slew_step(in, prev) = prev+pd_soft_clip((in-prev)*2.2)*0.45454545;
+        s = 44100.0/ma.SR;
+        inv_lim = 2.2/s;
+        lim = 0.45454545*s;
+        slew_step(in, prev) = prev+pd_soft_clip((in-prev)*inv_lim)*lim;
     };
 
 // Combined voice shaper (24/96, ADM, 12BIT) + bipolar Tone + DC block + soft ceiling
@@ -144,9 +151,9 @@ voice_tone(dith, x) = pd_soft_clip(dc_free)
         // 24/96: clean wideband pass-through
         y_2496 = x;
         // ADM: gentle slew-overload + warm ~10 kHz rolloff + subtle punchy saturation
-        y_adm = pd_ema(0.72, adm_slew(x*1.08))*0.94;
+        y_adm = pd_ema(ADM_LP_A, adm_slew(x*1.08))*0.94;
         // 12BIT: warm ~7.2 kHz anti-aliasing LPF + dithered 12-bit PCM quantization
-        pre12 = pd_ema(0.58, pd_soft_clip(x*1.12)*0.90);
+        pre12 = pd_ema(PCM12_LP_A, pd_soft_clip(x*1.12)*0.90);
         y_12bit = pd_quant12(pre12+dith);
 
         voiced = v_2496*y_2496+v_adm*y_adm+v_12bit*y_12bit;

@@ -11,8 +11,8 @@
 // 44.1 kHz output (0 divisions, 0 transcendentals, 4 state floats per channel).
 pd_decim4_butter(c0, c1, c2, c3) =
     (c0, c1, c2, c3)
-    : stage4(0.7862082, 0.2076653, 0.0548517)
-    : stage4(0.6419204, 0.1695538, 0.0447851)
+    : stage4(pd_sr_exempt(0.7862082), pd_sr_exempt(0.2076653), pd_sr_exempt(0.0548517))
+    : stage4(pd_sr_exempt(0.6419204), pd_sr_exempt(0.1695538), pd_sr_exempt(0.0447851))
     : !, !, !, _
     with {
         b_sub(a1, a2, a3, s1, s2, x) = (2.0 * v1 - s1), (2.0 * v2 - s2), v2

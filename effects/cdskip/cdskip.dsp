@@ -60,6 +60,10 @@ mix_knob = hslider("Mix[9][tooltip:Dry vs. wet crossfade when active (0..100%).]
 // Beat-syncable Slice: 4..1,000 ms (clicks 0..996), then 1/32..1/1 synced to pd_bpm (up to 1,450 ms / 64k ring)
 // Uses a balanced binary tree (`ba.selectn`) so Faust compiles in ~0.14 s instead of 50+ s.
 sr_ms = ma.SR*0.001;
+sr_scale = ma.SR/44100.0;
+xfade_a = 1.0-exp(-1000.0/(2.5*ma.SR));
+env_fast_a = 1.0-exp(-1000.0/(2.5*ma.SR));
+env_slow_a = 1.0-exp(-1000.0/(19.0*ma.SR));
 note_idx = int(aa.clip(0.0, 10.0, floor(slice_click-996.5)));
 note_beats = ba.selectn(11, note_idx, 0.125, 0.25, 0.33333333, 0.5, 0.66666667, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0);
 slice_ms = select2(slice_click>996.5, 4.0+slice_click, min(1450.0, (60000.0/pd_bpm)*note_beats));
@@ -97,7 +101,7 @@ cap_state_step(fsw, is_unlatch, trans_trig, prev_cnt) = next_cnt
 // symbolic interval/type pass compiles in ~0.14 s instead of blowing up.
 cdskip_core_step(mono_in, is_frozen, stomp_edge, r1, r2, prev_ph, prev_win, prev_rd, prev_loop) = next_ph, next_win, next_rd, next_loop, do_roll
     with {
-        cur_w = select2(prev_win<73.0, prev_win, base_win_smps);
+        cur_w = select2(prev_win<(1.655*sr_ms), prev_win, base_win_smps);
         wrapped = (is_frozen>0.5)&((prev_ph+1.0)>=cur_w);
         next_ph = select2(is_frozen>0.5, 0.0, select2(wrapped, prev_ph+1.0, 0.0));
         do_roll = ((stomp_edge*roll_on_stomp)+(wrapped*roll_on_slice))>0.5;
@@ -172,9 +176,9 @@ cdskip_playback(xL, xR, is_frozen, r1, next_ph, next_win, next_rd, loop_sig, do_
         dur_scale = 0.35+0.65*error_knob;
         rolled_du = select2(err_mode<1.5,
             select2(err_mode<2.5,
-                44.0+s4*485.0*dur_scale,
-                132.0+s4*1632.0*dur_scale),
-            88.0+s4*1455.0*dur_scale);
+                (44.0+s4*485.0*dur_scale)*sr_scale,
+                (132.0+s4*1632.0*dur_scale)*sr_scale),
+            (88.0+s4*1455.0*dur_scale)*sr_scale);
         max_st = max(0.0, next_win-rolled_du);
         err_st = s5*max_st;
         err_en = err_st+rolled_du;
@@ -190,7 +194,7 @@ cdskip_playback(xL, xR, is_frozen, r1, next_ph, next_win, next_rd, loop_sig, do_
             select2((width_knob>0.05)&(s2>=width_knob*0.35)&(s2<width_knob*0.70), 0.0, 1.0));
 
         // Mode 2: Sample-Hold Freeze (metallic ZOH chirp, 920 Hz..4.4 kHz hold rate)
-        zoh_rate = 1.0/(10.0+s5*38.0);
+        zoh_rate = 1.0/((10.0+s5*38.0)*sr_scale);
         is_zoh = (in_burst>0.5)&(err_mode>1.5)&(err_mode<2.5);
         zoh_trig = ma.frac(next_ph*zoh_rate)<zoh_rate;
         sig_z_L = select2(is_zoh>0.5, raw_L, ba.latch(zoh_trig, raw_L));
@@ -236,7 +240,7 @@ cdskip_playback(xL, xR, is_frozen, r1, next_ph, next_win, next_rd, loop_sig, do_
         dM = 0.5*(xL+xR);
         inL = select2(is_mono, xL, dM);
         inR = select2(is_mono, xR, dM);
-        xfade_env = pd_ema(0.009, select2(is_frozen>0.5, 0.0, 1.0));
+        xfade_env = pd_ema(xfade_a, select2(is_frozen>0.5, 0.0, 1.0));
         wetL = inL+xfade_env*(out_L-inL);
         wetR = inR+xfade_env*(out_R-inR);
         fin_L = inL+mix_knob*(wetL-inL);
@@ -252,8 +256,8 @@ process(xL, xR) = (cdskip_core_step(mono_in, is_frozen, stomp_edge, r1, r2)~(_, 
 
         // Transient detector for LATCH -> AUTO mode (~2.5 ms fast, ~20 ms slow EMA)
         abs_in = abs(mono_in);
-        env_fast = pd_ema(0.009, abs_in);
-        env_slow = pd_ema(0.0012, abs_in);
+        env_fast = pd_ema(env_fast_a, abs_in);
+        env_slow = pd_ema(env_slow_a, abs_in);
         trans_trig = (env_fast-env_slow)>0.05;
 
         // Capture & freeze state (UNLATCH = RETRO, LATCH = AUTO)

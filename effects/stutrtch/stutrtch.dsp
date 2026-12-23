@@ -90,7 +90,7 @@ zoh_phase_step(step_inc, prev_z) = ba.if(prev_z+step_inc>=1.0, prev_z+step_inc-1
 // ---- 3. Unified 3-Wire Recursive Stutter + Random SRR/BRR + Driven LPF + Clean HPF ----
 stut_engine_step(mono_in, is_frozen, stomp_edge, n1, n2, n3, prev_ph, prev_win, prev_loop) = next_ph, next_win, next_loop, stut_sig
     with {
-        cur_w = ba.if(prev_win<441.0, base_win_smps, prev_win);
+        cur_w = ba.if(prev_win<pd_ms2samp(10.0), base_win_smps, prev_win);
         wrapped = (is_frozen>0.5)&((prev_ph+1.0)>=cur_w);
         next_ph = ba.if(is_frozen>0.5, ba.if(wrapped, 0.0, prev_ph+1.0), 0.0);
         do_roll = ((stomp_edge*roll_on_stomp)+(wrapped*roll_on_slice))>0.5;
@@ -118,10 +118,10 @@ stut_engine_step(mono_in, is_frozen, stomp_edge, n1, n2, n3, prev_ph, prev_win, 
         // 2.97s Float32 SDRAM Feedback Looper (131,072 samples)
         next_loop = ba.if(is_frozen>0.5, pd_fdelay1_n(131072, next_win, prev_loop), mono_in);
 
-        // Random Source 2: Sample Rate Reduction (ZOH decimation)
+        // Random Source 2: Sample Rate Reduction (ZOH decimation, SR-invariant clock)
         u_srr = ba.latch(do_roll, n2);
         srr_div = 1.0+(u_srr*u_srr)*(srr_knob*srr_knob)*27.0;
-        srr_step = ba.if(srr_knob>0.01, 1.0/srr_div, 1.0);
+        srr_step = ba.if(srr_knob>0.01, (44100.0/ma.SR)/srr_div, 1.0);
         z_ph = (zoh_phase_step(srr_step)~_);
         z_trig = (z_ph<srr_step)|(srr_step>=0.995);
         s_srr = ba.if(srr_knob>0.01, ba.latch(z_trig, next_loop), next_loop);
@@ -144,9 +144,10 @@ stut_engine_step(mono_in, is_frozen, stomp_edge, n1, n2, n3, prev_ph, prev_win, 
         s_hpf = fi.svf.hp(hpf_hz, 0.70710678, s_lpf);
         s_filt = s_lpf+hpf_on*(s_hpf-s_lpf);
 
-        // Anti-click 24-sample (~0.54 ms) attack & tail fade (full legato sustain)
-        env_atk = aa.clip(0.0, 1.0, next_ph*0.0416667);
-        env_tail = aa.clip(0.0, 1.0, (next_win-next_ph)*0.0416667);
+        // Anti-click ~0.54 ms (24 samples @ 44.1 kHz) attack & tail fade (full legato sustain)
+        inv_fade = 1.0/max(1.0, pd_ms2samp(0.5442));
+        env_atk = aa.clip(0.0, 1.0, next_ph*inv_fade);
+        env_tail = aa.clip(0.0, 1.0, (next_win-next_ph)*inv_fade);
         stut_sig = s_filt*(env_atk*env_tail)*level_knob;
     };
 
@@ -183,7 +184,8 @@ process(xL, xR) = (inL+mix_knob*(wetL-inL)), (inR+mix_knob*(wetR-inR))
         pan_norm = 1.0/(1.0+abs(scatter));
         pan_l = (1.0+scatter)*pan_norm;
         pan_r = (1.0-scatter)*pan_norm;
-        xfade_env = pd_ema(0.009, ba.if(is_frozen>0.5, 1.0, 0.0));
+        xfade_a = 1.0-exp(-1000.0/(2.5*ma.SR));
+        xfade_env = pd_ema(xfade_a, ba.if(is_frozen>0.5, 1.0, 0.0));
         wetL = inL+xfade_env*(stut_sig*pan_l-inL);
         wetR = inR+xfade_env*(stut_sig*pan_r-inR);
     };

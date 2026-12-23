@@ -74,7 +74,8 @@ g_inc = 1000.0/(size_ms*ma.SR):si.smoo;
 // grain phasor increment
 g_len = size_ms*0.001*ma.SR:si.smoo;
 // grain length in samples
-spray_d = spray_k*220.5:si.smoo;
+sr_scale = ma.SR/44100.0;
+spray_d = spray_k*pd_ms2samp(5.0):si.smoo;
 // +-0..500 ms scatter depth
 
 // Stepped musical pitch table (control rate; latched per grain, so no smoothing)
@@ -99,9 +100,10 @@ dry_g = min(1.0, 2.0*(1.0-mix_m)):si.smoo;
 wet_g = min(1.0, 2.0*mix_m):si.smoo;
 fb_g = fdbk_k*0.01:si.smoo;
 attack_g = attack_k*0.01:si.smoo;
-tone_a = 0.035+0.965*(tone_k*0.01)*(tone_k*0.01):si.smoo;
+tone_a44 = min(0.99, 0.035+0.965*(tone_k*0.01)*(tone_k*0.01));
+tone_a = (1.0-exp(log(1.0-tone_a44)*(44100.0/ma.SR))):si.smoo;
 // ~250 Hz .. open
-DC_A = 0.00285;
+DC_A = 1.0-exp(-2.0*ma.PI*20.0/ma.SR);
 // ~20 Hz 1-pole (2 pi 20 / 44100)
 
 // ---- 2. Grain Clock: 1 Master Phasor -> 4 Staggered Voice Phases ----
@@ -122,8 +124,8 @@ rnd_R = (lcg*1664525+1013904223)*4.656612875e-10;
 // decorrelated 2nd draw
 
 // Fixed per-voice stereo decorrelation offsets (samples, 0.7..5 ms)
-offL(k) = ba.selectn(4, k, 0.0, 151.0, 67.0, 223.0);
-offR(k) = ba.selectn(4, k, 113.0, 31.0, 197.0, 89.0);
+offL(k) = ba.selectn(4, k, 0.0, 151.0, 67.0, 223.0)*sr_scale;
+offR(k) = ba.selectn(4, k, 113.0, 31.0, 197.0, 89.0)*sr_scale;
 
 // Latched grain parameters (sample-and-hold on each voice's wrap edge)
 g_slope(k) = slope:ba.sAndH(vtrig(k));

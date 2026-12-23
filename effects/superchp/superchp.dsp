@@ -35,7 +35,8 @@ import("pedal.lib");
 model_sel = hslider("Model[1][values:WARM|CLEAN|RAW|ZOH][tooltip:SNES hardware stage (WARM = vintage warm stage, CLEAN = crisp revision, RAW = direct S-DSP digital, ZOH = bypass Gaussian).]", 0, 0, 3, 1);
 filt_sel = hslider("Filter[2][values:F0|F1|F2|F3][tooltip:SNES 4-bit BRR ADPCM predictor filter (F0=Direct, F1=15/16, F2=61/32-15/16, F3=115/64-13/16).]", 2, 0, 3, 1);
 rate_khz = hslider("Rate[3][unit:kHz][tooltip:BRR voice sample rate into the 32 kHz S-DSP Gaussian interpolator (4..32 kHz).]", 18, 4, 32, 1):si.smoo;
-gauss_knob = hslider("Gauss[4][tooltip:SNES 4-point Gaussian interpolator warmth / blanket rolloff (0 = crisp linear/ZOH, 75 = authentic SNES, 100 = extra cloudy).]", 75, 0, 100, 1)*0.01:si.smoo;
+gauss_raw = hslider("Gauss[4][tooltip:SNES 4-point Gaussian interpolator warmth / blanket rolloff (0 = crisp linear/ZOH, 75 = authentic SNES, 100 = extra cloudy).]", 75, 0, 100, 1)*0.01;
+gauss_knob = gauss_raw:si.smoo;
 grit_knob = hslider("BrrGrit[5][tooltip:4-bit BRR ADPCM compression & adaptive nibble quantization grit (0 = clean 16-bit, 55 = authentic BRR, 100 = crushed).]", 55, 0, 100, 1)*0.01:si.smoo;
 drive_knob = hslider("Drive[6][tooltip:Pre-BRR input overdrive with S-DSP 16-bit saturation (0..100).]", 15, 0, 100, 1)*0.01:si.smoo;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity gain).]", 80, 0, 100, 1):si.smoo;
@@ -51,16 +52,18 @@ sel4(m, v0, v1, v2, v3) = ba.if(m<0.5,
 brr_k0 = sel4(filt_sel, 0.0, 0.9375, 1.90625, 1.796875);
 brr_k1 = sel4(filt_sel, 0.0, 0.0, -0.9375, -0.8125);
 
-// Hardware analog output stage LPF alpha & stereo width
+// Hardware analog output stage LPF alpha (SR-invariant) & stereo width
 // SHVC (~9.5 kHz warm), 1CHIP (~13.5 kHz clean), RAW (open), ZOH (open + bypass Gaussian)
-analog_a = sel4(model_sel, 0.64, 0.80, 0.98, 0.98);
+analog_a44 = sel4(model_sel, 0.64, 0.80, 0.98, 0.98);
+analog_a = 1.0-exp(log(1.0-analog_a44)*(44100.0/ma.SR));
+dc_blk_a = 1.0-exp(-2.0*ma.PI*28.0/ma.SR);
 st_width = sel4(model_sel, 0.90, 1.00, 1.00, 1.00);
 is_raw = ba.if(model_sel>1.5, 1.0, 0.0);
 is_zoh = ba.if(model_sel>2.5, 1.0, 0.0);
 
 // ---- 2. Block-Rate DSP Coefficients ----
-// BRR voice clock step relative to 44.1 kHz (4.0 kHz .. 32.0 kHz)
-rate_step = aa.clip(0.0907, 0.72562358, (rate_khz*1000.0)/ma.SR);
+// BRR voice clock step relative to ma.SR (4.0 kHz .. 32.0 kHz)
+rate_step = aa.clip(0.005, 0.72562358, (rate_khz*1000.0)/ma.SR);
 
 // BRR ADPCM blend & pre-drive (calibrated for -18 dBFS Zoom pedal bus)
 brr_blend = grit_knob;
@@ -72,8 +75,10 @@ out_gain = level_knob*drv_comp;
 
 // Gaussian blend (0 in ZOH model)
 gauss_eff = ba.if(is_zoh>0.5, 0.0, gauss_knob);
-// Extra cloudy rolloff when Gauss > 0.75
-extra_lp = max(0.32, 0.98-max(0.0, gauss_eff-0.70)*2.1);
+gauss_eff_raw = ba.if(is_zoh>0.5, 0.0, gauss_raw);
+// Extra cloudy rolloff when Gauss > 0.75 (SR-invariant)
+extra_lp44 = max(0.32, 0.98-max(0.0, gauss_eff_raw-0.70)*2.1);
+extra_lp = (1.0-exp(log(1.0-extra_lp44)*(44100.0/ma.SR))):si.smoo;
 
 // ---- 3. Authentic Sony S-DSP 4-Point Gaussian Interpolator ----
 // Matches the real 512-entry S-DSP Gaussian ROM table to within ~0.4%
@@ -137,7 +142,7 @@ snes_chan(x) = out
         cloudy = pd_ema(extra_lp, voiced);
         analog = pd_ema(analog_a, cloudy);
         shaped = ba.if(is_raw>0.5, cloudy, analog);
-        out = shaped-pd_ema(0.004, shaped);
+        out = shaped-pd_ema(dc_blk_a, shaped);
     };
 
 // ---- 6. Stereo Output Stage ----

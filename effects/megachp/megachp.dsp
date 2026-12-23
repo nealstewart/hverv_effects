@@ -54,8 +54,10 @@ sel4(m, v0, v1, v2, v3) = ba.if(m<0.5,
         v1,
         ba.if(m<2.5, v2, v3)));
 
-// Analog reconstruction 2-pole LPF alpha: M1VA2 (~3.8k), M1VA6 (~6.8k), M2VA1 (~2.1k), RAW9B (open)
-lpf_alpha = sel4(model_sel, 0.46, 0.63, 0.31, 0.96);
+// Analog reconstruction 2-pole LPF alpha (SR-invariant): M1VA2 (~3.8k), M1VA6 (~6.8k), M2VA1 (~2.1k), RAW9B (open)
+lpf_a44 = sel4(model_sel, 0.46, 0.63, 0.31, 0.96);
+lpf_alpha = 1.0-exp(log(1.0-lpf_a44)*(44100.0/ma.SR));
+jit_lp_a = 1.0-exp(-2.0*ma.PI*1390.0/ma.SR);
 // Stereo image width (Model 2 has narrower stereo mix)
 st_width = sel4(model_sel, 1.00, 1.00, 0.55, 1.00);
 // MEGA CHIP vs YM3438 ladder intensity scaling
@@ -65,9 +67,9 @@ opamp_asym = sel4(model_sel, 0.08, 0.03, 0.34, 0.00);
 is_raw_tap = ba.if(model_sel>2.5, 1.0, 0.0);
 
 // ---- 2. Block-Rate DSP Coefficients ----
-// Z80 PCM / MEGA CHIP clock step: 4.0 kHz (0.0907) -> ~16 kHz (0.36) -> 44.1 kHz (1.0)
+// Z80 PCM / MEGA CHIP clock step: 4.0 kHz -> ~16 kHz -> 44.1 kHz (scaled by ma.SR)
 rate_step = min(1.0, (4000.0+rate_knob*(12348.0+27752.0*rate_knob))/ma.SR);
-eff_rate = min(1.0-dmajit_knob*0.22, rate_step);
+eff_rate = min((1.0-dmajit_knob*0.22)*(44100.0/ma.SR), rate_step);
 jit_depth = dmajit_knob*(0.35+0.50*dmajit_knob);
 
 // Bit-depth quantizer levels: 2^(14 - 10.5*b) => 16384 (b=0), ~300 (b=0.55, 9-bit), 128 (b=0.67, 8-bit), ~11.3 (b=1)
@@ -85,8 +87,8 @@ out_gain = 0.5*level_knob*drv_comp;
 
 // ---- 3. Z80 / 68000 DMA Bus Contention Clock Jitter Modulator ----
 // Shared across L/R (single MEGA CHIP + Z80 clock domain on real hardware!)
-dma_jit_sig = 0.45*pd_osc(59.92)+0.30*pd_osc(217.3)+0.25*pd_ema(0.18, no.noise);
-step_jit = aa.clip(0.045, 1.0, eff_rate*(1.0+jit_depth*dma_jit_sig));
+dma_jit_sig = 0.45*pd_osc(59.92)+0.30*pd_osc(217.3)+0.25*pd_ema(jit_lp_a, no.noise);
+step_jit = aa.clip(0.005, 1.0, eff_rate*(1.0+jit_depth*dma_jit_sig));
 
 // ---- 4. MEGA CHIP ZOH Sample-and-Hold + 9-Bit Quantizer + Ladder Effect ----
 ym_sh_step(x_in, ph, hold) = next_ph, next_hold, next_hold

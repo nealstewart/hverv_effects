@@ -36,7 +36,7 @@ model_sel = hslider("Model[1][values:MOD1|MOD2|PORT|RAW8B][tooltip:Sega CD hardw
 rate_khz = hslider("Rate[2][unit:kHz][tooltip:Ricoh RF5C164 PCM clock rate (4..33 kHz; 33 = max 32.55 kHz).]", 22, 4, 33, 1):si.smoo;
 bits_knob = hslider("Bits[3][tooltip:8-bit sign-magnitude PCM grit (0 = clean 16-bit CD-DA, 55 = authentic 8-bit RF5C164, 100 = crunchy 4.5-bit).]", 55, 0, 100, 1)*0.01:si.smoo;
 clkjit_knob = hslider("ClkJit[4][tooltip:Random S&H RF5C164 clock jitter & drift (0 = crystal-locked, 100 = unstable clock).]", 20, 0, 100, 1)*0.01:si.smoo;
-tone_knob = hslider("Tone[5][tooltip:Analog reconstruction low-pass filter trim (0 = dark, 100 = bright).]", 65, 0, 100, 1)*0.01:si.smoo;
+tone_raw = hslider("Tone[5][tooltip:Analog reconstruction low-pass filter trim (0 = dark, 100 = bright).]", 65, 0, 100, 1)*0.01;
 drive_knob = hslider("Drive[6][tooltip:Pre-PCM input overdrive (0..100).]", 15, 0, 100, 1)*0.01:si.smoo;
 level_knob = hslider("Level[7][curve:stock_vol][tooltip:Master output level (80 is unity gain).]", 80, 0, 100, 1):si.smoo;
 
@@ -54,11 +54,13 @@ is_raw_tap = ba.if(model_sel>2.5, 1.0, 0.0);
 
 // ---- 2. Block-Rate DSP Coefficients ----
 clk_hz = min(32552.0, rate_khz*1000.0);
-clk_step_base = aa.clip(0.068, 0.73814, clk_hz/ma.SR);
+clk_step_base = aa.clip(0.005, 0.73814, clk_hz/ma.SR);
 jit_depth = clkjit_knob*(0.28+0.42*clkjit_knob);
 
-// Combine model LPF ceiling with user Tone knob
-tone_a = min(0.98, max(0.14, model_lpf*(0.28+0.72*tone_knob)));
+// Combine model LPF ceiling with user Tone knob (SR-invariant 1-pole alpha)
+tone_a44 = min(0.98, max(0.14, model_lpf*(0.28+0.72*tone_raw)));
+tone_a = (1.0-exp(log(1.0-tone_a44)*(44100.0/ma.SR))):si.smoo;
+dc_blk_a = 1.0-exp(-2.0*ma.PI*28.0/ma.SR);
 
 // 8-bit sign-magnitude magnitude levels:
 // Bits=0 -> bypassed (clean), Bits=55 -> ~127 levels (authentic 8-bit sign+7-bit mag),
@@ -76,7 +78,7 @@ out_gain = level_knob*drv_comp;
 // Shared across L/R (single RF5C164 clock domain on hardware).
 // At ClkJit=0, jit_depth=0 -> crystal-locked clock.
 sh_rand = pd_lf_sh(200.0);
-clk_step = aa.clip(0.068, 0.73814, clk_step_base*(1.0+jit_depth*sh_rand));
+clk_step = aa.clip(0.005, 0.73814, clk_step_base*(1.0+jit_depth*sh_rand));
 
 // ---- 4. Ricoh RF5C164 ZOH Sample-and-Hold + Sign-Magnitude Quantizer ----
 rf5c_sh_step(x_in, ph, hold) = next_ph, next_hold, next_hold
@@ -106,7 +108,7 @@ rf5c_chan(x) = out
         // 2-pole analog reconstruction LPF (bypassed in RAW8B mode)
         filt = pd_ema(tone_a, pd_ema(tone_a, quant));
         shaped = ba.if(is_raw_tap>0.5, quant, filt);
-        out = shaped-pd_ema(0.004, shaped);
+        out = shaped-pd_ema(dc_blk_a, shaped);
     };
 
 // ---- 5. Stereo Output Stage ----

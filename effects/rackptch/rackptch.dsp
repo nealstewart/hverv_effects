@@ -67,15 +67,17 @@ r1 = ba.semi2ratio(st1)*(1.0-det)*(1.0-wander);
 r2 = ba.semi2ratio(st2);
 r3 = ba.semi2ratio(st3)*(1.0+det)*(1.0+wander);
 
-// Phase velocities for 1500-sample (~34.0 ms) SE-50 grain window (1/1500 = 0.0006666667)
-dp1 = (1.0-r1)*0.0006666667;
-dp2 = (1.0-r2)*0.0006666667;
-dp3 = (1.0-r3)*0.0006666667;
+// Phase velocities for 34.0 ms (1500-sample @ 44.1 kHz) SE-50 grain window
+grain_smps = pd_ms2samp(34.0136);
+inv_grain = 1.0/grain_smps;
+dp1 = (1.0-r1)*inv_grain;
+dp2 = (1.0-r2)*inv_grain;
+dp3 = (1.0-r3)*inv_grain;
 
 // Haas stereo pre-delays (0 ms / 7 ms / 14 ms at Sprd = 100)
-base1 = 132.0;
-base2 = 132.0+308.0*sprd_amt;
-base3 = 132.0+616.0*sprd_amt;
+base1 = pd_ms2samp(2.9932);
+base2 = base1+pd_ms2samp(6.9841)*sprd_amt;
+base3 = base1+pd_ms2samp(13.9683)*sprd_amt;
 
 // Stereo panorama gains (V1 Left, V2 Center, V3 Right; 0.55x 3-voice unity scaling)
 side_atten = 1.0-0.72*sprd_pan;
@@ -104,20 +106,20 @@ p3_raw = (ph_step(dp3)~_);
 p1A = p1_raw;
 p1B = ba.if(p1A>=0.500, p1A-0.500, p1A+0.500);
 w1A = pd_tukey20(p1A);
-d1A = p1A*1500.0+base1;
-d1B = p1B*1500.0+base1;
+d1A = p1A*grain_smps+base1;
+d1B = p1B*grain_smps+base1;
 
 p2A = ba.if(p2_raw>=0.6666667, p2_raw-0.6666667, p2_raw+0.3333333);
 p2B = ba.if(p2A>=0.500, p2A-0.500, p2A+0.500);
 w2A = pd_tukey20(p2A);
-d2A = p2A*1500.0+base2;
-d2B = p2B*1500.0+base2;
+d2A = p2A*grain_smps+base2;
+d2B = p2B*grain_smps+base2;
 
 p3A = ba.if(p3_raw>=0.3333333, p3_raw-0.3333333, p3_raw+0.6666667);
 p3B = ba.if(p3A>=0.500, p3A-0.500, p3A+0.500);
 w3A = pd_tukey20(p3A);
-d3A = p3A*1500.0+base3;
-d3B = p3B*1500.0+base3;
+d3A = p3A*grain_smps+base3;
+d3B = p3B*grain_smps+base3;
 
 // ---- 3. 32 kHz / 12-Bit Boss SE-50 Rack DAC Clock & Quantizer ----
 dac_step = 32000.0/ma.SR;
@@ -149,13 +151,15 @@ se50_tank(inL, inR, fb) = fb_next, outL, outR
         v3 = t3B+w3A*(t3A-t3B);
         wetL = v1*g1L+v2*g2L+v3*g3L;
         wetR = v1*g1R+v2*g2R+v3*g3R;
-        preL = pd_ema(0.62, wetL);
-        preR = pd_ema(0.62, wetR);
+        pre_lp_a = 1.0-exp(-2.0*ma.PI*6790.0/ma.SR);
+        post_lp_a = 1.0-exp(-2.0*ma.PI*6090.0/ma.SR);
+        preL = pd_ema(pre_lp_a, wetL);
+        preR = pd_ema(pre_lp_a, wetR);
         dithR = ba.if(is_mono_sprd, dith, 0.0-dith);
         holdL = ba.latch(dac_trig, pd_quant12(pd_soft_clip(preL)+dith));
         holdR = ba.latch(dac_trig, pd_quant12(pd_soft_clip(preR)+dithR));
-        dacPostL = pd_ema(0.58, holdL);
-        dacPostR = pd_ema(0.58, holdR);
+        dacPostL = pd_ema(post_lp_a, holdL);
+        dacPostR = pd_ema(post_lp_a, holdR);
         fb_next = 0.5*(dacPostL+dacPostR);
         outL = (inL*dry_k+dacPostL)*level_knob;
         outR = (inR*dry_k+dacPostR)*level_knob;

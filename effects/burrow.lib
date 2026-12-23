@@ -31,7 +31,7 @@ burrow_dual_delay(tap_proc, route_sel, time_click, sub_sel, fdbk_k, d2_lv_k, mix
     with {
         BUF_N = 32768;
         D_MIN = 4.0;
-        D_MAX = 32550.0;  // ~738 ms ceiling (leaves headroom for +-62 sample modulation)
+        D_MAX = min(pd_ms2samp(738.0), BUF_N * PD_BUF_SCALE - 218.0);  // ~738 ms ceiling (leaves headroom for modulation)
 
         // Decode Route (0=SER, 1=PNG, 2=PAR) and Mod depth (0=Off, 1=Light, 2=Deep)
         route_i = int(min(2.0, max(0.0, floor((route_sel + 0.1) * 0.33333334))));
@@ -43,14 +43,14 @@ burrow_dual_delay(tap_proc, route_sel, time_click, sub_sel, fdbk_k, d2_lv_k, mix
         is_png  = ba.if((route_i > 0.5) & (route_i < 1.5), 1.0, 0.0) : si.smoo;
         is_par  = max(0.0, 1.0 - is_ser - is_png);
 
-        // Modulation depth in samples: Off=0, Light=16 (~0.36 ms), Deep=62 (~1.4 ms)
-        mod_smps = ba.selectn(3, mod_i, 0.0, 16.0, 62.0) : si.smoo;
+        // Modulation depth in samples: Off=0, Light=~0.363 ms (16 @ 44.1k), Deep=~1.406 ms (62 @ 44.1k)
+        mod_smps = ba.selectn(3, mod_i, 0.0, pd_ms2samp(0.363), pd_ms2samp(1.406)) : si.smoo;
 
         // Delay 1 & Delay 2 times in samples
         time1_ms = pd_time_sync_ms(time_click, 20.0, 700.0, pd_bpm);
         sub_mul  = ba.selectn(6, sub_i, 0.33333333, 0.5, 0.61803399, 0.75, 1.0, 1.5);
-        time1_s  = aa.clip(441.0, 30870.0, pd_ms2samp(time1_ms)) : si.smoo;
-        time2_s  = aa.clip(220.0, 32400.0, pd_ms2samp(time1_ms * sub_mul)) : si.smoo;
+        time1_s  = aa.clip(pd_ms2samp(10.0), pd_ms2samp(700.0), pd_ms2samp(time1_ms)) : si.smoo;
+        time2_s  = aa.clip(pd_ms2samp(5.0), pd_ms2samp(735.0), pd_ms2samp(time1_ms * sub_mul)) : si.smoo;
 
         // Feedback gains
         fb_g     = (fdbk_k * 0.01) * 0.96 : si.smoo;
@@ -85,10 +85,10 @@ burrow_dual_delay(tap_proc, route_sel, time_click, sub_sel, fdbk_k, d2_lv_k, mix
                 d2R = aa.clip(D_MIN, D_MAX, time2_s + mod2_r);
 
                 // 3-point quadratic Lagrange interpolation (smooth modulation, low SDRAM load)
-                raw1L = de.fdelay2(BUF_N, d1L, w1L);
-                raw1R = de.fdelay2(BUF_N, d1R, w1R);
-                raw2L = de.fdelay2(BUF_N, d2L, w2L);
-                raw2R = de.fdelay2(BUF_N, d2R, w2R);
+                raw1L = pd_fdelay2_n(BUF_N, d1L, w1L);
+                raw1R = pd_fdelay2_n(BUF_N, d1R, w1R);
+                raw2L = pd_fdelay2_n(BUF_N, d2L, w2L);
+                raw2R = pd_fdelay2_n(BUF_N, d2R, w2R);
 
                 // Apply effect-specific chip / tone processor to each tap
                 t1L = tap_proc(0, raw1L);

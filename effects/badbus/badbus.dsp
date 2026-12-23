@@ -182,18 +182,18 @@ badbus_channel(sub_base, x_hi, sag_bus, delta_sag, n_ch, env_sig) = out
         sag_ch = aa.clip(0.0, 0.995, sag_bus+0.12*sag_bus*n_ch);
         freeze_trig = ba.if((sag_ch>0.74)&(n_ch>0.25), 1.0, 0.0);
 
-        // 1. Frame-slip gain jump + 2's-complement integer wrap-around
+        // 1. Word-clock PLL unlock & ZOH freeze-latch (clocked I2S bus word)
+        x_clk = pll_zoh(x_hi, sag_ch, freeze_trig);
+
+        // 2. Frame-slip gain jump + 2's-complement integer wrap-around on clocked words
         //    Re-impose a fast dynamic envelope so wrap scream explodes on hits
         //    and breathes with the groove instead of flattening into a +9 dB wall.
         slip_gain = bus_gain*(1.0+2.10*sag_ch*sag_ch*(0.35+0.65*wrap_knob));
         dyn_env = 0.22+0.78*sqrt(min(1.0, env_ud(0.001, 0.055, x_hi)*4.5));
-        wrapped = wrap2s(x_hi*slip_gain)*wrap_norm*(1.0+wrap_knob*(dyn_env-1.0));
+        wrapped = wrap2s(x_clk*slip_gain)*wrap_norm*(1.0+wrap_knob*(dyn_env-1.0));
 
-        // 2. Floating DAC data-bus pin bit-XOR & quantization (level-compensated)
-        pinned = dac_pin_corrupt(wrapped, sag_ch, n_ch)*pins_comp;
-
-        // 3. Word-clock PLL unlock & ZOH freeze-latch
-        clocked = pll_zoh(pinned, sag_ch, freeze_trig);
+        // 3. Floating DAC data-bus pin bit-XOR & quantization (level-compensated)
+        clocked = dac_pin_corrupt(wrapped, sag_ch, n_ch)*pins_comp;
 
         // 4. Signal-gated clock-edge feedthrough burst on fault attack
         clk_chirp = env_sig*delta_sag*(0.35+0.65*pins_knob)*n_ch*0.42;

@@ -64,9 +64,10 @@ spu_raw = spu_k*0.01;
 spu_s = spu_raw:si.smoo;
 gauss_s = (gauss_k*0.01):si.smoo;
 
-// Inverse clock rate: SPU=0 -> 44.1 kHz (1.0), SPU=50 -> ~22.05 kHz (0.50), SPU=100 -> ~8.5 kHz (0.193)
+// Inverse clock rate: SPU=0 -> 44.1 kHz, SPU=50 -> ~22.05 kHz, SPU=100 -> ~8.5 kHz
 rate_inv = 1.0-spu_s;
-rate_step = min(1.0, 0.1927438+rate_inv*(0.422+0.3852562*rate_inv));
+rate_step44 = min(1.0, 0.1927438+rate_inv*(0.422+0.3852562*rate_inv));
+rate_step = min(1.0, rate_step44*(44100.0/ma.SR));
 
 // 4-bit XA ADPCM blend (0..1 over SPU 0..50) and musical slope-overload drive (1..2.5x over SPU 50..100)
 // drv_post is hoisted at block rate (0 audio-rate divisions).
@@ -80,8 +81,8 @@ g_hi = min(1.0, max(0.0, (gauss_s-0.5)*2.0));
 
 lp_post_a = 0.12+0.88*g_lo*g_lo;
 // Single HPF doubles as 20 Hz DC blocker when Gauss <= 50, sweeping gradually (cubic) up to ~680 Hz airy HPF at 100
-DC_A = 0.00285;
-hp_eff_a = DC_A+0.092*g_hi*g_hi*g_hi;
+hp_eff_a44 = 0.00285+0.092*g_hi*g_hi*g_hi;
+hp_eff_a = 1.0-exp(log(1.0-hp_eff_a44)*(44100.0/ma.SR));
 lin_to_gauss = max(0.0, 1.0-g_hi*2.0);
 zoh_to_lin = max(0.0, 1.0-max(0.0, g_hi-0.5)*2.0);
 
@@ -138,7 +139,8 @@ ps1_spu_step(x_in, env, h0, h1, h2, h3) = next_env, next_h0, next_h1, next_h2, n
 ps1_spu_voice(x) = (ps1_spu_step(x)~(_, _, _, _, _)):!, !, !, !, !, _;
 
 // Complete per-tap processor: PS1 SPU codec -> multiplicative pillow/rate LPF -> airy HPF/DC block
-lp_comb_a = aa.clip(0.08, 1.0, lp_post_a*aa.clip(0.32, 1.0, rate_step*1.35+g_hi*0.65));
+lp_comb_a44 = aa.clip(0.08, 1.0, lp_post_a*aa.clip(0.32, 1.0, rate_step44*1.35+g_hi*0.65));
+lp_comb_a = ba.if(lp_comb_a44>=0.999, 1.0, 1.0-exp(log(max(1e-4, 1.0-lp_comb_a44))*(44100.0/ma.SR)));
 ps1_tap_proc(tap_idx, x) = pd_soft_clip(post_bp)
     with {
         voiced = ps1_spu_voice(x);

@@ -34,18 +34,19 @@ time_click = hslider("Time[2][time_sync:20..740][tooltip:Accent delay time: 20..
 wrap_knob = hslider("Wrap[3][tooltip:Clock-offset phase-wrap / overflow glitch threshold (0..100).]", 50, 0, 100, 1)*0.01;
 bits_knob = hslider("Bits[4][tooltip:Sign-magnitude PCM bit depth (0 = clean, 55 = 8-bit RF5C164, 100 = 4-bit crunch).]", 55, 0, 100, 1)*0.01;
 clkjit_knob = hslider("ClkJit[5][tooltip:Random 200 Hz S&H clock jitter & delay-tap drift (0..100).]", 25, 0, 100, 1)*0.01;
-tone_knob = hslider("Tone[6][tooltip:Sega CD analog output reconstruction LPF (0 = dark, 100 = bright).]", 62, 0, 100, 1)*0.01:si.smoo;
+tone_raw = hslider("Tone[6][tooltip:Sega CD analog output reconstruction LPF (0 = dark, 100 = bright).]", 62, 0, 100, 1)*0.01;
 mix_knob = hslider("Mix[7][tooltip:Equal-power Dry/Wet accent blend (0..100).]", 48, 0, 100, 1)*0.01:si.smoo;
-level_knob = hslider("Level[8][curve:stock_vol][tooltip:Output makeup trim (80 is unity at nominal MS-70CDR+ bus).]", 80, 0, 100, 1):si.smooth(0.999);
+level_knob = hslider("Level[8][curve:stock_vol][tooltip:Output makeup trim (80 is unity at nominal MS-70CDR+ bus).]", 80, 0, 100, 1):si.smoo;
 
 // ---- 1. Delay Time & Jittered Clock-Drift Tap Positions ----
 time_ms = pd_time_sync_ms(time_click, 20.0, 740.0, pd_bpm);
-d_base = max(44.0, min(pd_ms2samp(738.0), pd_ms2samp(time_ms))):si.smooth(0.9995);
+d_base = max(pd_ms2samp(1.0), min(pd_ms2samp(738.0), pd_ms2samp(time_ms))):si.smooth(ba.tau2pole(0.045));
 
 sh_rand = pd_lf_sh(200.0);
 jit_depth = clkjit_knob*(0.28+0.42*clkjit_knob);
-tap_jit_amt = clkjit_knob*clkjit_knob*18.0;
-tap_jit = pd_ema(0.015, sh_rand)*tap_jit_amt;
+tap_jit_amt = clkjit_knob*clkjit_knob*pd_ms2samp(0.408);
+jit_lp_a = 1.0-exp(-2.0*ma.PI*106.0/ma.SR);
+tap_jit = pd_ema(jit_lp_a, sh_rand)*tap_jit_amt;
 
 // Mode flags (0=DUAL, 1=DUAL M, 2=SYNC, 3=MONO, 4=WIDE)
 mode_i = int(aa.clip(0.0, 4.0, floor(mode_sel+0.5)));
@@ -54,8 +55,8 @@ is_dual_m = (mode_i==1);
 is_mono = (mode_i==3);
 is_wide = (mode_i==4);
 
-d_l = aa.clip(44.0, pd_ms2samp(739.0), d_base+tap_jit);
-d_r = aa.clip(44.0, pd_ms2samp(739.0), ba.if(is_dual|is_dual_m, d_base*0.75, d_base)+ba.if(is_mono, tap_jit, 0.0-tap_jit));
+d_l = aa.clip(pd_ms2samp(1.0), pd_ms2samp(739.0), d_base+tap_jit);
+d_r = aa.clip(pd_ms2samp(1.0), pd_ms2samp(739.0), ba.if(is_dual|is_dual_m, d_base*0.75, d_base)+ba.if(is_mono, tap_jit, 0.0-tap_jit));
 
 // ---- 2. RF5C164 Sign-Magnitude Quantizer ----
 mag_levels = ba.if(bits_knob<0.01,
@@ -80,20 +81,30 @@ rf5c_quant(x) = ba.if(mag_levels<1.0,
 clk_base = 0.068+wrap_knob*0.67014;
 clk_off = aa.clip(0.068, 0.73814, clk_base*(1.0+jit_depth*sh_rand));
 
+// 44.1 kHz clock tick so 1-sample phase-wrap glitch pulses stay 22.7 us across all sample rates
+sr44_inc = min(1.0, 44100.0/ma.SR);
+sr44_ph_step(p) = ba.if(p+sr44_inc>=1.0, p+sr44_inc-1.0, p+sr44_inc);
+sr44_ph = sr44_ph_step~_;
+sr44_tick = (sr44_ph<sr44_inc)|(sr44_inc>=0.999);
+
 wrap_sh_step(q, prev_ph, prev_hold) = next_ph, next_hold, next_hold
     with {
         ph_sum = q+clk_off;
         tk = ba.if(ph_sum>=1.0, 1.0, 0.0);
         // Subtract clk_off back out so 200 Hz ClkJit jitters the wrap threshold without leaking raw S&H noise on silence
-        next_ph = aa.clip(-1.5, 1.5, q-tk);
-        next_hold = ba.if(tk>0.5, prev_hold, prev_ph);
+        upd_ph = aa.clip(-1.5, 1.5, q-tk);
+        upd_hold = ba.if(tk>0.5, prev_hold, prev_ph);
+        next_ph = ba.if(sr44_tick>0.5, upd_ph, prev_ph);
+        next_hold = ba.if(sr44_tick>0.5, upd_hold, prev_hold);
     };
 
 rf5c_wrap_crush(x) = (wrap_sh_step(rf5c_quant(x))~(_, _)):!, !, _;
 
 // ---- 4. Sega CD Analog Reconstruction LPF, DC Blocker & Equal-Power Mix ----
-lpf_a = 0.14+tone_knob*tone_knob*0.80;
-dc_block(x) = x-si.smooth(0.996, x);
+lpf_a44 = min(0.96, 0.14+tone_raw*tone_raw*0.80);
+lpf_a = (1.0-exp(log(1.0-lpf_a44)*(44100.0/ma.SR))):si.smoo;
+dc_blk_a = 1.0-exp(-2.0*ma.PI*28.0/ma.SR);
+dc_block(x) = x-pd_ema(dc_blk_a, x);
 dry_g = sqrt(max(0.0, 1.0-mix_knob));
 wet_g = sqrt(max(0.0, mix_knob));
 

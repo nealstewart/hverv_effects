@@ -127,7 +127,7 @@ analog_sat(asym, in_g, u) = ma.tanh(s+asym*s*s)
 // Linearly interpolates x' -> x into 4 quarter-steps, evaluates `analog_sat`
 // at 4x rate with constant-per-sample `asym`/`in_g`, averages pairs (4x -> 2x),
 // and decimates 2x -> 1x through a 2-branch polyphase elliptic halfband IIR filter.
-hb_decimate_2x(y0, y1) = 0.5*(pd_allpass1(0.236471, y1)+pd_allpass1(0.714542, y0));
+hb_decimate_2x(y0, y1) = 0.5*(pd_allpass1(pd_sr_exempt(0.236471), y1)+pd_allpass1(pd_sr_exempt(0.714542), y0));
 
 sat_4x(asym, in_g, x) = hb_decimate_2x(y0, y1)
     with {
@@ -145,7 +145,9 @@ sat_4x(asym, in_g, x) = hb_decimate_2x(y0, y1)
 pre_emph(a_dyn, x) = x+pre_amt*(x-pd_ema(a_dyn, x));
 post_tone(x) = x+post_amt*(x-pd_ema(shelf_a, x));
 
-sat_channel(in_g, asym_base, drift, x) = x:pre_emph(shelf_a_dyn):sat_4x(asym_dyn, in_g):fi.dcblocker:post_tone:*(out_gain)
+dc_blk_a = 1.0-exp(-2.0*ma.PI*15.0/ma.SR);
+dc_blk(x) = x-pd_ema(dc_blk_a, x);
+sat_channel(in_g, asym_base, drift, x) = x:pre_emph(shelf_a_dyn):sat_4x(asym_dyn, in_g):dc_blk:post_tone:*(out_gain)
     with {
         ax = abs(x);
         // ~12 ms rectified envelope + ~0.4 Hz thermal drift modulate asymmetry
@@ -181,6 +183,6 @@ process(l, r) = (dryL+mix_pct*(wetL-dryL)), (dryR+mix_pct*(wetR-dryR))
 
         // Phase-aligned dry path matching the polyphase halfband decimator's
         // passband all-pass phase response `A0(z)` (`pd_allpass1(0.236471)`)
-        dryL = pd_allpass1(0.236471, l);
-        dryR = pd_allpass1(0.236471, r);
+        dryL = pd_allpass1(pd_sr_exempt(0.236471), l);
+        dryR = pd_allpass1(pd_sr_exempt(0.236471), r);
     };
