@@ -139,7 +139,8 @@ dac_trig = ba.if(dac_ph<dac_step, 1.0, 0.0);
 se50_tank(inL, inR, fb) = fb_next, outL, outR
     with {
         hp = fi.highpass(1, 135.0, 0.5*(inL+inR)+pd_soft_clip(fb*fdbk_gain));
-        aa_sig = 0.50*hp+0.50*(hp');
+        aa_lp_a = 1.0-exp(-2.0*ma.PI*11000.0/ma.SR);
+        aa_sig = pd_ema(aa_lp_a, hp);
         t1A = pd_fdelay1(d1A, aa_sig);
         t1B = pd_fdelay1(d1B, aa_sig);
         v1 = t1B+w1A*(t1A-t1B);

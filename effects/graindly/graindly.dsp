@@ -117,7 +117,8 @@ win(p) = 4.0*p*(1.0-p);
 // trig-free parabolic window
 
 // ---- 3. Per-Grain PRNG (1 shared LCG word, stateless hash for L/R decorrelation) ----
-lcg = +(12345)~*(1103515245);
+any_vtrig = (vtrig(0)+vtrig(1)+vtrig(2)+vtrig(3))>0.5;
+lcg = (\(p).(ba.if(any_vtrig, int(p)*1103515245+12345, int(p))))~_;
 rnd_L = lcg*4.656612875e-10;
 // [-1, 1)
 rnd_R = (lcg*1664525+1013904223)*4.656612875e-10;

@@ -138,8 +138,11 @@ hm2_eq_stage(x_clip, fk_fizz, f_lo, f_h1, f_h2) = dyn_fizz_lpf(fi.svf.bell(f_h2,
     fk_fizz)*makeup;
 
 // True-stereo parallel blend with shared thermal sag, PCB crosstalk & independent gyrator cap spread
-process(xL, xR) = (xL+mix_knob*(wetL-xL)), (xR+mix_knob*(wetR-xR))
+process(xL, xR) = (dryL+mix_knob*(wetL-dryL)), (dryR+mix_knob*(wetR-dryR))
     with {
+        // Align dry path (2 samples) to 4x polyphase halfband latency (~2.41 samples)
+        dryL = xL'';
+        dryR = xR'';
         sub_mid = (0.5*(xL+xR)):si.smooth(pole_in_hp);
         hpL = xL-sub_mid;
         hpR = xR-sub_mid;

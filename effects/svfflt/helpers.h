@@ -222,8 +222,13 @@ static inline float sh_vafilt_svf_sub(
     float v3 = x_in - ic2;
     float v1 = a1 * ic1 + a2 * v3;
     float v2 = ic2 + a2 * ic1 + a3 * v3;
-    ic1 = sh_vafilt_aclip(2.0f * v1 - ic1, fb_drv, fb_inv, fb_asym);
-    ic2 = sh_vafilt_sclip((2.0f * v2 - ic2) * ic2_drv) * ic2_inv;
+    if (fb_drv <= 0.45f) {
+        ic1 = sh_clipf(2.0f * v1 - ic1, -12.0f, 12.0f);
+        ic2 = sh_clipf(2.0f * v2 - ic2, -12.0f, 12.0f);
+    } else {
+        ic1 = sh_vafilt_aclip(2.0f * v1 - ic1, fb_drv, fb_inv, fb_asym);
+        ic2 = sh_vafilt_sclip((2.0f * v2 - ic2) * ic2_drv) * ic2_inv;
+    }
     *pic1 = ic1; *pic2 = ic2;
     return (mode == 0) ? v2 : ((mode == 1) ? v1 : (x_in - k * v1 - v2));
 }

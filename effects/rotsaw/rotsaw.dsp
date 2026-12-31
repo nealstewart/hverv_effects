@@ -280,6 +280,9 @@ process(xL, xR) = (outL, outR)
         // 4x oversampled output-bus soft-clip so sub & chainsaw snarl intermodulate cleanly
         wetL = bus_clip_4x(sumL*1.05)*0.47*level_knob;
         wetR = bus_clip_4x(sumR*1.05)*0.47*level_knob;
-        outL = xL+mix_knob*(wetL-xL);
-        outR = xR+mix_knob*(wetR-xR);
+        // Align dry path (2 samples) to 4x polyphase halfband latency (~2.41 samples)
+        dryL = xL'';
+        dryR = xR'';
+        outL = dryL+mix_knob*(wetL-dryL);
+        outR = dryR+mix_knob*(wetR-dryR);
     };

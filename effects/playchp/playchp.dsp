@@ -44,8 +44,10 @@ xa_k1 = ba.if(pred_sel<1.5,
         ba.if(pred_sel<3.5, -0.859375, -0.9375)));
 
 // ---- 2. Clock Rate, Anti-Alias Pre-Filter & ADPCM Slope-Overload Drive ----
-rate_step = min(1.0, (6000.0+rate_knob*(16317.0+21783.0*rate_knob))/ma.SR);
-k_pre = aa.clip(0.14, 0.94, rate_step*0.88);
+rate_hz = 6000.0+rate_knob*(16317.0+21783.0*rate_knob);
+rate_step = min(1.0, rate_hz/ma.SR);
+k_pre44 = aa.clip(0.14, 0.94, (rate_hz/44100.0)*0.88);
+k_pre = 1.0-exp(log(1.0-k_pre44)*(44100.0/ma.SR));
 adpcm_blend = min(1.0, adpcm_knob*2.0);
 drv_pre = 1.0+max(0.0, adpcm_knob-0.5)*8.0;
 drv_post = 1.0/drv_pre;
@@ -53,7 +55,8 @@ drv_post = 1.0/drv_pre;
 // ---- 3. 4-Point Gaussian / Linear / ZOH & Post-Pillow Coefficients ----
 zoh_to_lin = min(1.0, gauss_knob*2.85714286);
 lin_to_gauss = aa.clip(0.0, 1.0, (gauss_knob-0.35)*2.5);
-k_post = aa.clip(0.30, 1.0, 1.0-max(0.0, gauss_knob-0.75)*2.72);
+k_post44 = aa.clip(0.30, 1.0, 1.0-max(0.0, gauss_knob-0.75)*2.72);
+k_post = ba.if(k_post44>=0.999, 1.0, 1.0-exp(log(1.0-k_post44)*(44100.0/ma.SR)));
 out_gain = 0.5*level_knob;
 
 // ---- 4. Pure-FAUST 4-Point Gaussian / Linear / ZOH Interpolator ----

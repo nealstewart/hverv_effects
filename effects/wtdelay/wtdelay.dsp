@@ -73,7 +73,7 @@ sel4(m, v0, v1, v2, v3) = ba.if(m<0.5,
 // ---- Block-Rate Parameter Scaling ----
 // Capture wait period between frames: 0 ms (back-to-back) up to ~371.5 ms
 inv_rate = 1.0-rate_knob;
-cap_period = inv_rate*inv_rate*pd_ms2samp(371.52);
+cap_period = inv_rate*inv_rate*16384.0;
 
 // Playback phase increment in wavetable samples/host-sample (SR-invariant 0.25x .. 4.0x)
 phase_inc_l = pow(2.0, pitch_st*0.083333333)*(44100.0/ma.SR);
@@ -122,7 +122,7 @@ cap_fifo_step(gate_open, tick, prev_pos, prev_head) = next_pos, next_head, widx,
     with {
         is_cap = prev_pos>0.5;
         wait_cnt = -prev_pos;
-        start_now = (is_cap==0)&(gate_open>0.5)&(wait_cnt>=cap_period);
+        start_now = (is_cap==0)&(gate_open>0.5)&(wait_cnt>=cap_period)&(tick>0.5);
         at_end = is_cap&(tick>0.5)&(prev_pos>=256.0);
 
         cur_wsmp = ba.if(is_cap, prev_pos-1.0, 0.0);
@@ -137,7 +137,7 @@ cap_fifo_step(gate_open, tick, prev_pos, prev_head) = next_pos, next_head, widx,
 
         next_pos = ba.if(is_cap,
             ba.if(tick>0.5, ba.if(prev_pos>=256.0, 0.0, prev_pos+1.0), prev_pos),
-            ba.if(start_now, 1.0, 0.0-min(cap_period, wait_cnt+1.0)));
+            ba.if(start_now, 1.0, 0.0-min(cap_period, wait_cnt+ba.if(tick>0.5, 1.0, 0.0))));
         head_inc = prev_head+1.0;
         next_head = ba.if(at_end,
             ba.if(head_inc>=128.0, 64.0, head_inc),
@@ -233,7 +233,7 @@ process(xL, xR) = (xL*dry_gain+wetL*wet_gain)*level_knob, (xR*dry_gain+wetR*wet_
         // amplitude while Delay A owns 100% of the playback dynamics
         env_u = min(1.0, in_env*2.0);
         cap_gain = 1.8+6.0*(1.0-env_u)*(1.0-env_u);
-        wsig = pd_soft_clip(mono_in*cap_gain)*edge_win;
+        wsig = ba.sAndH(cap_tick, pd_soft_clip(mono_in*cap_gain))*edge_win;
 
         // Wavetable history modulation synced to Time
         // (same frame L/R when Ping = OFF so echoes don't pan; 90 deg offset when Ping = ON)

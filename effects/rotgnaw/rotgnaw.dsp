@@ -191,12 +191,6 @@ bus_clip(x) = xc*(1.0-0.14814815*xc*xc)
         xc = aa.clip(-1.5, 1.5, x);
     };
 
-bus_clip_4x(x) = 0.125*(bus_clip(xp+stp)+3.0*bus_clip(xp+2.0*stp)+3.0*bus_clip(x-stp)+bus_clip(x))
-    with {
-        xp = x';
-        stp = 0.25*(x-xp);
-    };
-
 // --- Dynamic Diode-Conductance Backwards RAT Filter ---
 rat_lpf_step(ac, lp_k, prev_y) = prev_y+lp_k*(ac-prev_y);
 dyn_rat_lpf(ac, lp_k) = (rat_lpf_step(ac, lp_k)~_);
@@ -276,8 +270,11 @@ process(xL, xR) = (outL, outR)
         sub_out = sub_sat(sub_mid)*1.65*(1.0-tight_knob)*(1.0-0.15*dropout);
         sumL = sub_out+wetL*1.65;
         sumR = sub_out+wetR*1.65;
-        fullL = bus_clip_4x(sumL*1.25)*0.38*level_knob;
-        fullR = bus_clip_4x(sumR*1.25)*0.38*level_knob;
-        outL = xL+mix_knob*(fullL-xL);
-        outR = xR+mix_knob*(fullR-xR);
+        fullL = bus_clip(sumL*1.25)*0.38*level_knob;
+        fullR = bus_clip(sumR*1.25)*0.38*level_knob;
+        // Align dry path (2 samples) to 4x polyphase halfband latency (~2.41 samples)
+        dryL = xL'';
+        dryR = xR'';
+        outL = dryL+mix_knob*(fullL-dryL);
+        outR = dryR+mix_knob*(fullR-dryR);
     };
