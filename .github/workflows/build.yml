@@ -86,6 +86,7 @@ jobs:
           $url = "https://github.com/grame-cncm/faust/releases/download/$env:FAUST_VERSION/Faust-$env:FAUST_VERSION-win64.exe"
           Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\Faust-win64.exe"
           Start-Process -FilePath "$env:TEMP\Faust-win64.exe" -ArgumentList "/S" -Wait
+          "C:\Program Files\Faust\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           & "C:\Program Files\Faust\bin\faust.exe" --version
 
       - name: Verify sample-rate invariance (1x vs 2x SR drift)
